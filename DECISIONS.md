@@ -3235,3 +3235,50 @@ Isidro: «sí, arréglalas».
   en el eslalon) y el atasco de la entrada es solo de limusinas; el
   descapotable sigue en su momento, más adelante. Medido con despistes al azar.
 - Boston, sin publicar, pasa a la v87.
+
+## 29/11/2026: el modo Esquí, probado por un bot y mejorado (v87)
+
+Isidro: «la estética me gusta, pero hay que mejorar muchas cosas: muy poco
+detallado, sobre todo el fondo y la nieve; la jugabilidad no acaba de
+gustarme; pon a un bot que lo pruebe, verifique y lo mejore».
+
+El bot (`herramientas/bot-esqui.js`) juega como una persona: ve lo que viene
+con algo de antelación, reacciona tarde, a veces se despista, sus toques duran
+70-250 ms y en los trampolines intenta volteretas soltando al ver el VERDE.
+Tres jugadores: normal, torpe y bueno. Lo que vio y se cambió (esqui2d.js):
+- **El toque hacía girar.** Con el dedo puesto 0,1 s ya se giraba y al caer,
+  tortazo: 1 de cada 3 saltos del normal y casi todos los del torpe. Ahora la
+  voltereta empieza al mantener el dedo más de 0,14 s y arranca suave.
+- **Soltar en el momento justo era casi imposible** (0,17 s de verde y una
+  persona tarda 0,25 en reaccionar). Ahora, al soltar cerca de la buena
+  postura, los esquís se colocan solos; el verde sale cuando eso ya vale.
+  Volteretas algo más lentas (8,6 → 7,4 rad/s).
+- **Los vuelos de los trampolines duraban casi 4 s** y más de la mitad de la
+  bajada se pasaba en el aire sin hacer nada: ahora unos 2,3 s (trampolines
+  más bajos, más grandes hacia el final) y saltos más cortos y vivos.
+- **Montones donde no daba tiempo**: al caer de un trampolín más rápido de
+  lo normal, o de un bache de la ladera, había un montón a 5 m. Ahora nada
+  hasta 14 m pasado donde se cae yendo lo más rápido, y si caes encima de un
+  montón, una roca o un trineo, lo aplastas (¡PUM!). Más montones (11 → 15).
+- **La bola**: con tope de 18-21 m/s nunca alcanzaba a nadie (el esquiador va
+  a 22-23); ahora va a tu paso (97 %, hasta 24 m/s), un tortazo la acerca, las
+  volteretas la alejan (6 m cada una) y, ya encima, pierde algo de empuje: un
+  tortazo es un susto, dos seguidos te pillan. El aviso «¡La bola!» sale
+  solo cuando está cerca (antes salía siempre).
+- Medido (12 bajadas de cada uno): normal 11/12 al Capitolio, torpe 7/12,
+  bueno 12/12; sin tocar nada, la bola te pilla a mitad de bajada. La cámara
+  va suave (el esquiador siempre en la misma zona, sin saltos).
+
+Lo visual:
+- **La nieve**: textura (manchas suaves, grano y brillos quietos), el filo de
+  arriba con volumen (blanco y su sombra azul) y capas en la pared que
+  ondulan; rocas de la pared más pequeñas.
+- **El fondo**: las lomas eran verdes (parecía verano): ahora nevadas, con
+  pinos de tres pisos con nieve, en grupos con claros; una sierra con canales
+  de roca entre los bosques y las Rocosas; el sol con su halo.
+- **La pista**: telesilla con postes, cables y sillas que suben y bajan
+  despacio; balizas naranjas; banderines en cada trampolín; ciervos, alces y
+  osos en la nieve de atrás; algún niño con su fuerte de nieve; más copos y
+  más nieve al girar y al caer.
+- Boston, sin publicar, pasa a la v88.
+

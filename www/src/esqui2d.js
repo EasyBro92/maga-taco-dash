@@ -29,6 +29,15 @@
 // se rompe ella en vez de darte el tortazo), las piruetas con nombre (con su
 // voz de verdad en las grandes) y tres estrellas por bajada.
 //
+// 29/11/2026: «la estética me gusta, pero muy poco detallado, sobre todo el
+// fondo y la nieve; la jugabilidad no acaba de gustarme; pon un bot que lo
+// pruebe». Lo que vio el bot (herramientas/bot-esqui.js) y se cambió: un
+// toque ya no hace girar, ayuda al aterrizar, vuelos más cortos, saltos más
+// vivos, nada de caer encima de un montón sin tiempo de verlo (y si caes
+// encima, lo aplastas) y la bola a tu paso. Y lo visual: la nieve con textura
+// y capas, lomas nevadas, pinos con pisos, una sierra, el sol, la telesilla,
+// balizas, banderines y animales.
+//
 // Nada que maree (ver la memoria «juegos sin mareo»): la cámara nunca gira,
 // solo se desliza suave detrás del esquiador; nada parpadea.
 
@@ -45,10 +54,19 @@ import { crearHorizonte } from "./horizonte.js";
 // aterrizajes algo perdonados.)
 const G = 16;              // gravedad
 const V_MIN = 10, V_MAX = 30;
-const IMPULSO = 9.2;       // el salto, hacia fuera de la ladera
-const GIRO = 8.6;          // volteretas: radianes por segundo con el dedo puesto
+const IMPULSO = 7.6;       // el salto, hacia fuera de la ladera (29/11: 9,2 → 7,6, salto más corto y vivo)
+const GIRO = 7.4;          // volteretas: radianes por segundo con el dedo puesto (29/11: 8,6 → 7,4)
 const TOLERANCIA = 0.85;   // aterrizaje bueno si los esquís no se desvían más (rad)
 const PERFECTO = 0.22;
+// 29/11/2026: Isidro: «la jugabilidad no acaba de gustarme». El bot que juega
+// como una persona lo vio: un toque de verdad dura 70-200 ms y con el dedo
+// puesto ya se giraba; al caer, ¡tortazo! (uno de cada tres saltos de un
+// jugador normal; casi todos los de uno torpe). Ahora un toque solo salta: la
+// voltereta empieza al mantener el dedo más de UMBRAL y arranca suave. Y al
+// soltar cerca de la buena postura (AYUDA), los esquís se colocan solos, como
+// en los juegos de este tipo: no hace falta soltar en una décima justa.
+const UMBRAL = 0.14, ARRANQUE = 0.1;   // (s) mantener antes de girar y lo que tarda en ir a toda vuelta
+const AYUDA = 1.3, AYUDA_ATRAS = 1.6, AYUDA_V = 7;   // (rad, rad/s) se coloca solo si le falta menos de AYUDA o se ha pasado menos de AYUDA_ATRAS
 const BOLA_R = 3.6;
 const ESCALA = 1.8;        // el esquiador, más grande para que se vea bien en vertical
 const ANCHO_VISTO = 23;    // metros que se ven de lado a lado
@@ -56,8 +74,14 @@ const ANCHO_VISTO = 23;    // metros que se ven de lado a lado
 // aguantaban más de 2 minutos). La bola, en 50 s, llega a tu paso (18 m/s);
 // luego sigue acelerando despacio hasta 21, y nunca se queda más de 35 m
 // atrás: cada tortazo se nota.
-const BOLA_V0 = 12, BOLA_HUECO = 35;
-const velBola = (t) => Math.min(21, BOLA_V0 + 6 * Math.min(1, t / 50) + 0.02 * Math.max(0, t - 50));
+const BOLA_V0 = 12, BOLA_HUECO = 24;   // (29/11: 35 → 24, el bot normal casi no la veía nunca)
+// 29/11: con tope de 18-21 m/s y el esquiador a 22-23 de media (contando
+// los vuelos), la bola nunca alcanzaba a nadie: ahora sube hasta 22-24 y, sobre
+// todo, va a tu paso (BOLA_PASO): lo que la aleja son las volteretas.
+const velBola = (t) => Math.min(24, BOLA_V0 + 10 * Math.min(1, t / 40) + 0.02 * Math.max(0, t - 40));
+const TR_ALTO = [1.5, 0.8, 0.7], TR_CAIDA = [2, 3, 2];   // trampolines: base + azar + lo que crecen hacia el final
+const BOLA_PASO = 0.97;   // la bola va a este tanto de tu paso de los últimos segundos (sin contar los tortazos)
+const BOLA_VUELTA = 6;    // metros que la echa atrás cada voltereta (era 8)
 const V_TACOS = 25;        // la velocidad de un salto bueno (lo normal al llegar al trampolín)
 const OBJETOS = 10;        // los esquís de Denver (como el objeto de cada ciudad del juego)
 const CHAPAS_EN = [0.27, 0.55, 0.8];
@@ -170,7 +194,9 @@ function prepararRasgos(hasta) {
     const x0 = rasgosHasta + 110 + azar() * 60;
     if (NIV && x0 > NIV.largo - 220) { rasgosHasta = Infinity; break; }   // (los últimos metros, sin trampolines)
     const mas = Math.min(1.2, x0 / 2500);    // (cada vez más grandes)
-    const f = { x0, alto: 2.6 + azar() * 1.0 + mas, largo: 5.5 + azar() * 1.5, caida: 4 + azar() * 6 + mas * 3 };
+    // (29/11: el bot medía vuelos de casi 4 s, y más de la mitad de la bajada
+    // en el aire sin nada que hacer; ahora 2-3 s, más largos hacia el final)
+    const f = { x0, alto: TR_ALTO[0] + azar() * TR_ALTO[1] + mas * TR_ALTO[2], largo: 5.5 + azar() * 1.5, caida: TR_CAIDA[0] + azar() * TR_CAIDA[1] + mas * TR_CAIDA[2] };
     if (NIV) {
       if (objSig < OBJETOS && x0 >= objetivoObjeto(objSig)) f.objeto = objSig++;
       if (chapaSig < CHAPAS_EN.length && x0 >= NIV.largo * CHAPAS_EN[chapaSig]) f.chapa = chapaSig++;
@@ -297,6 +323,22 @@ fondo.background = (() => {
 const camFondo = new THREE.PerspectiveCamera(55, 0.5, 1, 1200);
 camFondo.position.set(0, 7, 10);
 camFondo.rotation.order = "YXZ";
+// 29/11: el sol de la mañana, arriba a la izquierda, con su halo.
+fondo.add(camFondo);
+const sol2d = (() => {
+  const c = document.createElement("canvas"); c.width = c.height = 128;
+  const x = c.getContext("2d");
+  const g = x.createRadialGradient(64, 64, 4, 64, 64, 64);
+  g.addColorStop(0, "rgba(255,255,244,1)"); g.addColorStop(0.16, "rgba(255,250,222,1)"); g.addColorStop(0.22, "rgba(255,244,200,0.55)");
+  g.addColorStop(0.5, "rgba(255,240,210,0.18)"); g.addColorStop(1, "rgba(255,240,220,0)");
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false }));
+  s.scale.setScalar(190);
+  s.position.set(-70, 205, -600);
+  camFondo.add(s);
+  return s;
+})();
 const horizonte = crearHorizonte(fondo);
 horizonte.pintar("denver", 0x8ec8ec, 0xd4e6f4);
 // (en vertical las nubes del juego salian enormes y tapaban las montañas)
@@ -317,27 +359,87 @@ window.addEventListener("resize", () => { if (cont.style.display === "block") me
 
 // Dos filas de bosque delante de las montañas (mas azuladas cuanto mas
 // lejos): la loma y sus pinos con la punta nevada.
-function crearBosque(P, z, colLoma, colPino, nPinos, armonicos, f, dy, relleno = 0, hondo = 0) {
+// 29/11: las lomas eran verdes (parecía verano) y los pinos, un triángulo.
+// Ahora las lomas son de nieve (más claras arriba, azuladas abajo) y los
+// pinos tienen tres pisos con nieve encima, su tronco y cada uno su tono; van
+// en grupos, con claros de nieve entre medias, como un bosque de verdad.
+function crearBosque(P, z, colLoma, colLomaBajo, colPino, nPinos, armonicos, f, dy, relleno = 0, hondo = 0, alto = 1) {
   const pos = [], col = [];
-  const cL = new THREE.Color(colLoma), cP = new THREE.Color(colPino), cN = new THREE.Color(0xf2f6fb).lerp(new THREE.Color(colLoma), 0.25);
+  const cL = new THREE.Color(colLoma), cLb = new THREE.Color(colLomaBajo), cP = new THREE.Color(colPino);
+  const cN = new THREE.Color(0xf4f8fc).lerp(cL, 0.2), cT = new THREE.Color(0x5a4a3e).lerp(cL, 0.35);
   const y = (x) => armonicos.reduce((s, [k, a, fa]) => s + a * Math.sin(2 * Math.PI * k * x / P + fa), 0);
-  const tri = (a, b, c, color) => { pos.push(...a, ...b, ...c); for (let i = 0; i < 3; i++) col.push(color.r, color.g, color.b); };
-  const N = 200;
+  const tri = (a, b, c, ca, cb = ca, cc = ca) => { pos.push(...a, ...b, ...c); for (const q of [ca, cb, cc]) col.push(q.r, q.g, q.b); };
+  const N = 240, HONDO = 34;
   for (let i = 0; i < N; i++) {
-    const xa = -P + (2 * P * i) / N, xb = -P + (2 * P * (i + 1)) / N;
-    tri([xa, -200, 0], [xb, -200, 0], [xb, y(xb), 0], cL);
-    tri([xa, -200, 0], [xb, y(xb), 0], [xa, y(xa), 0], cL);
+    const xa = -P + (2 * P * i) / N, xb = -P + (2 * P * (i + 1)) / N, ya = y(xa), yb = y(xb);
+    // (la nieve de la loma: clara arriba y azulada al bajar)
+    tri([xa, ya - HONDO, 0], [xb, yb - HONDO, 0], [xb, yb, 0], cLb, cLb, cL);
+    tri([xa, ya - HONDO, 0], [xb, yb, 0], [xa, ya, 0], cLb, cL, cL);
+    tri([xa, -220, 0], [xb, -220, 0], [xb, yb - HONDO, 0], cLb);
+    tri([xa, -220, 0], [xb, yb - HONDO, 0], [xa, ya - HONDO, 0], cLb);
   }
   let q = 99;
   const r = () => { q = (q * 16807) % 2147483647; return q / 2147483647; };
-  // (los de la loma y, si hay relleno, más pinos ladera abajo: un bosque)
+  // (en grupos: unos cuantos centros y los pinos alrededor)
+  const centros = [];
+  for (let i = 0; i < Math.max(6, Math.round((nPinos + relleno) / 14)); i++) centros.push(r() * P);
+  const sitio = () => { const c = centros[Math.floor(r() * centros.length)]; return (((c + (r() - 0.5) * (r() - 0.5) * P * 0.18) % P) + P) % P; };
   const sitios = [];
-  for (let i = 0; i < nPinos; i++) sitios.push([r() * P, 1.5 + r() * 3]);
-  for (let i = 0; i < relleno; i++) sitios.push([r() * P, 4 + r() * hondo]);
-  for (const [x0, baja] of sitios) for (const off of [-P, 0]) {
-    const x = x0 + off, h = 5 + r() * 6, w = h * 0.32, b = y(x) - baja;
-    tri([x - w, b, 0.1], [x + w, b, 0.1], [x, b + h, 0.1], cP);
-    tri([x - w * 0.3, b + h * 0.7, 0.12], [x + w * 0.3, b + h * 0.7, 0.12], [x, b + h, 0.12], cN);
+  for (let i = 0; i < nPinos; i++) sitios.push([sitio(), 1 + r() * 3]);
+  for (let i = 0; i < relleno; i++) sitios.push([sitio(), 4 + r() * hondo]);
+  sitios.sort((a, b) => a[1] - b[1]);   // (los de más abajo, delante)
+  for (const [x0, baja] of sitios) {
+    const h = (5 + r() * 6) * alto, w = h * 0.3, tono = cP.clone().lerp(new THREE.Color(r() < 0.5 ? 0x1e3a30 : 0x5a8a74), r() * 0.35);
+    for (const off of [-P, 0]) {
+      const x = x0 + off, b = y(x) - baja, zz = 0.1 + baja * 0.002;
+      tri([x - w * 0.09, b, zz], [x + w * 0.09, b, zz], [x + w * 0.09, b + h * 0.16, zz], cT);
+      tri([x - w * 0.09, b, zz], [x + w * 0.09, b + h * 0.16, zz], [x - w * 0.09, b + h * 0.16, zz], cT);
+      for (let t = 0; t < 3; t++) {
+        const y0 = b + h * (0.12 + t * 0.25), y1 = y0 + h * (0.44 - t * 0.05), ww = w * (1 - t * 0.26);
+        tri([x - ww, y0, zz], [x + ww, y0, zz], [x, y1, zz], tono);
+        // la nieve encima de cada piso y su borde de abajo
+        const ym = y0 + (y1 - y0) * 0.5;
+        tri([x - ww * 0.5, ym, zz + 0.01], [x + ww * 0.5, ym, zz + 0.01], [x, y1, zz + 0.01], cN);
+        tri([x - ww, y0, zz + 0.01], [x + ww, y0, zz + 0.01], [x, y0 + (y1 - y0) * 0.16, zz + 0.01], cN);
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }));
+  m.position.z = z;
+  Object.assign(m.userData, { P, f, dy });
+  scene.add(m);
+  return m;
+}
+// Una sierra entre los bosques y las Rocosas del fondo: cumbres nevadas con
+// canales de roca, más azulada (está lejos).
+function crearSierra(P, z, f, dy) {
+  const pos = [], col = [];
+  const nieve = new THREE.Color(0xeaf1f9), roca = new THREE.Color(0x8fa3bc), bajo = new THREE.Color(0xb3c5da), sombra = new THREE.Color(0xc5d3e4);
+  const arm = [[2, 22, 0.4], [5, 11, 1.9], [11, 5, 0.7], [23, 2.2, 2.6]];
+  const y = (x) => arm.reduce((s, [k, a, fa]) => s + a * Math.sin(2 * Math.PI * k * x / P + fa), 0);
+  const tri = (a, b, c, ca, cb = ca, cc = ca) => { pos.push(...a, ...b, ...c); for (const q of [ca, cb, cc]) col.push(q.r, q.g, q.b); };
+  const N = 300;
+  for (let i = 0; i < N; i++) {
+    const xa = -P + (2 * P * i) / N, xb = -P + (2 * P * (i + 1)) / N, ya = y(xa), yb = y(xb);
+    // (la cara que mira al sol, más clara; la otra, en sombra)
+    const cara = yb > ya ? sombra : nieve;
+    tri([xa, ya - 16, 0], [xb, yb - 16, 0], [xb, yb, 0], bajo, bajo, cara);
+    tri([xa, ya - 16, 0], [xb, yb, 0], [xa, ya, 0], bajo, cara, cara);
+    tri([xa, -260, 0], [xb, -260, 0], [xb, yb - 16, 0], bajo);
+    tri([xa, -260, 0], [xb, yb - 16, 0], [xa, ya - 16, 0], bajo);
+  }
+  // canales de roca que bajan de las cumbres
+  let q = 31;
+  const r = () => { q = (q * 16807) % 2147483647; return q / 2147483647; };
+  for (let i = 0; i < 70; i++) {
+    const x0 = r() * P, largo = 6 + r() * 14, ancho = 0.8 + r() * 1.8;
+    for (const off of [-P, 0]) {
+      const x = x0 + off, yt = y(x) - 1.5 - r() * 3;
+      tri([x - ancho, yt, 0.05], [x + ancho * 0.4, yt, 0.05], [x + (r() - 0.5) * 3, yt - largo, 0.05], roca, roca, bajo);
+    }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
@@ -349,9 +451,70 @@ function crearBosque(P, z, colLoma, colPino, nPinos, armonicos, f, dy, relleno =
   return m;
 }
 const bosques = [
-  crearBosque(700, -210, 0x9cb4cc, 0x7f98b4, 160, [[3, 5, 0], [8, 2.5, 1], [17, 1.2, 2]], 0.16, 22, 120, 22),
-  crearBosque(400, -125, 0x6d9488, 0x3f6e5c, 110, [[4, 4, 0.3], [9, 2, 1.7], [19, 1, 0.9]], 0.3, 6, 260, 45),
+  crearSierra(1600, -420, 0.06, 70),
+  crearBosque(700, -210, 0xd3e0ee, 0xa9bdd4, 0x5f7f86, 170, [[3, 5, 0], [8, 2.5, 1], [17, 1.2, 2]], 0.16, 22, 150, 22, 0.9),
+  crearBosque(400, -125, 0xe8f0f8, 0xbccde0, 0x2f5a4c, 120, [[4, 4, 0.3], [9, 2, 1.7], [19, 1, 0.9]], 0.3, 6, 280, 45),
 ];
+
+// 29/11: la telesilla, detrás de la pista: postes cada 46 m, dos cables y las
+// sillas subiendo y bajando despacio (se mueven siempre igual: no marea).
+const TELE_Z = -24, TELE_ALTO = 12, TELE_CADA = 46, SILLA_CADA = 13, SILLA_V = 2.2;
+const matPoste = new THREE.MeshLambertMaterial({ color: 0x5c6676 });
+const geoPoste = new THREE.CylinderGeometry(0.22, 0.34, TELE_ALTO, 8); geoPoste.translate(0, TELE_ALTO / 2, 0);
+const geoBrazo = new THREE.BoxGeometry(0.34, 0.34, 4.4);
+const postes = [], sillas = [];
+const cablePos = new Float32Array(2 * 3 * 4 * 2 * 3);   // (2 cables × 3 tramos × 4 trozos × 2 puntos)
+const cableGeo = new THREE.BufferGeometry();
+cableGeo.setAttribute("position", new THREE.BufferAttribute(cablePos, 3));
+const cable = new THREE.LineSegments(cableGeo, new THREE.LineBasicMaterial({ color: 0x3c4352 }));
+cable.frustumCulled = false;
+scene.add(cable);
+const cimaX = (k) => k * TELE_CADA + 20;
+const cimaY = (k) => suelo(cimaX(k)) + TELE_ALTO;
+// (cada cable, recto entre poste y poste, con algo de comba)
+function cableY(x) {
+  const k = Math.floor((x - 20) / TELE_CADA), u = (x - cimaX(k)) / TELE_CADA;
+  return cimaY(k) + (cimaY(k + 1) - cimaY(k)) * u - 0.8 * Math.sin(Math.PI * u);
+}
+function hacerSilla() {
+  const g = new THREE.Group();
+  const m = hayModelo("obstaculos/telesilla") ? plantar("obstaculos/telesilla", 2.3, 0, 0, Math.PI / 2, 2.4, 0) : null;
+  if (m) { const caja = new THREE.Box3().setFromObject(m); m.position.y -= caja.max.y; g.add(m); }
+  else { const b = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.2, 0.9), matPoste); b.position.y = -2; g.add(b); }
+  scene.add(g);
+  return g;
+}
+let teleT = 0;
+function moverTelesilla(dt, camX) {
+  if (NIV && camX > NIV.largo - 40) { cable.visible = false; for (const p of postes) p.visible = false; for (const si of sillas) si.visible = false; return; }
+  cable.visible = true;
+  teleT += dt;
+  if (!postes.length) for (let i = 0; i < 4; i++) {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(geoPoste, matPoste));
+    const b = new THREE.Mesh(geoBrazo, matPoste); b.position.y = TELE_ALTO; g.add(b);
+    scene.add(g); postes.push(g);
+  }
+  if (!sillas.length) for (let i = 0; i < 20; i++) sillas.push(hacerSilla());
+  const k0 = Math.floor((camX - 70 - 20) / TELE_CADA);
+  postes.forEach((p, i) => { const k = k0 + i; p.visible = true; p.position.set(cimaX(k), suelo(cimaX(k)), TELE_Z); });
+  // los dos cables (a cada lado del poste)
+  let v = 0;
+  for (const dz of [-2, 2]) for (let k = k0; k < k0 + 3; k++) for (let j = 0; j < 4; j++) {
+    const xa = cimaX(k) + (TELE_CADA * j) / 4, xb = cimaX(k) + (TELE_CADA * (j + 1)) / 4;
+    cablePos.set([xa, cableY(xa), TELE_Z + dz, xb, cableY(xb), TELE_Z + dz], v * 3); v += 2;
+  }
+  cableGeo.setDrawRange(0, v);
+  cableGeo.attributes.position.needsUpdate = true;
+  // las sillas: las de un lado suben (hacia atrás) y las del otro bajan
+  const desde = camX - 70, fase = (teleT * SILLA_V) % SILLA_CADA;
+  sillas.forEach((si, i) => {
+    const sube = i % 2 === 0, j = i >> 1;
+    let x = Math.floor(desde / SILLA_CADA) * SILLA_CADA + j * SILLA_CADA + (sube ? SILLA_CADA - fase : fase) + (sube ? 0 : SILLA_CADA / 2);
+    si.visible = true;
+    si.position.set(x, cableY(x), TELE_Z + (sube ? -2 : 2));
+  });
+}
 
 // Un modelo del juego puesto a su altura (en metros), con la base en el suelo.
 function plantar(clave, alto, x, z, giroY = 0, anchoMax = Infinity, y = null) {
@@ -369,34 +532,135 @@ function plantar(clave, alto, x, z, giroY = 0, anchoMax = Infinity, y = null) {
 // La nieve: trozos de 50 m con la cara de delante (azulada, más oscura
 // abajo), la parte de arriba (blanca) y un filo para que se lea bien.
 const TROZO = 50, PASO = 0.5;
-const matNieve = new THREE.MeshBasicMaterial({ vertexColors: true });
+// 29/11/2026: Isidro: «muy poco detallado, sobre todo el fondo y la nieve».
+// La nieve lleva ahora una textura (manchas suaves, grano y algún brillo
+// quieto, que se repite sin costuras), el borde de arriba con volumen (un
+// filo blanco y su sombrita azul debajo) y capas en la pared, como la nieve
+// que se va acumulando, ondulando un poco.
+const texNieve = (() => {
+  const N = 256, c = document.createElement("canvas"); c.width = c.height = N;
+  const x = c.getContext("2d"), img = x.createImageData(N, N), d = img.data;
+  let q = 12345;
+  const r = () => { q = (q * 16807) % 2147483647; return q / 2147483647; };
+  // (ondas con frecuencias enteras: la textura empalma consigo misma)
+  const ondas = [];
+  for (let i = 0; i < 14; i++) ondas.push([1 + Math.floor(r() * 3), Math.floor(r() * 5) - 2, r() * 6.28, 1 / (1 + i * 0.5)]);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    let v = 0;
+    for (const [a, b, f, amp] of ondas) v += amp * Math.sin((2 * Math.PI * (a * i + b * j)) / N + f);
+    const k = 0.955 + v * 0.011 + (r() - 0.5) * 0.022;
+    const o = (j * N + i) * 4;
+    d[o] = 255 * Math.min(1, k * 0.975); d[o + 1] = 255 * Math.min(1, k * 0.99); d[o + 2] = 255 * Math.min(1, k * 1.02); d[o + 3] = 255;
+  }
+  x.putImageData(img, 0, 0);
+  // brillos quietos (no parpadean)
+  for (let i = 0; i < 70; i++) { x.fillStyle = `rgba(255,255,255,${0.6 + r() * 0.4})`; x.fillRect(r() * N, r() * N, 1.3, 1.3); }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+})();
+const matNieve = new THREE.MeshBasicMaterial({ vertexColors: true, map: texNieve });
 const geoRocaCara = new THREE.DodecahedronGeometry(1, 0);
-const matRocaCara = new THREE.MeshLambertMaterial({ color: 0x7c8898, flatShading: true });
+const matRocaCara = new THREE.MeshLambertMaterial({ color: 0x8a99ae, flatShading: true });
 const matNieveCap = new THREE.MeshBasicMaterial({ color: 0xf6f9fd });
-const matFilo = new THREE.MeshBasicMaterial({ color: 0x7a9cc8 });
+const matFilo = new THREE.MeshBasicMaterial({ color: 0x96b0d4 });
+// La pared de nieve por capas: a cuántos metros por debajo del borde y de qué
+// color (el filo blanco, su sombra, la cara iluminada y las capas azuladas).
+const CAPAS = [[0, 0xffffff], [0.14, 0xf7fafd], [0.9, 0xcbdcee], [1.8, 0xedf3fa], [3.6, 0xe6eef8], [4.3, 0xc3d5ea], [5.3, 0xe3ecf7],
+  [8.8, 0xdbe6f3], [9.9, 0xb9cde5], [11.2, 0xd6e2f0], [16, 0xcbd9ea], [18.5, 0xaec4de], [60, 0x9bb4d3]].map(([h, c]) => [h, new THREE.Color(c)]);
+const ola = (x) => 0.45 * Math.sin(x / 9.3) + 0.3 * Math.sin(x / 3.9 + 1.1) + 0.2 * Math.sin(x / 1.7 + 2.3);
+// 29/11: lo que da vida a la pista (con su propio azar, para no mover los
+// montones y los tacos de sitio): las balizas naranjas del borde, banderines
+// a la entrada de los trampolines, animales de las Rocosas en la nieve de
+// atrás (ciervo, alce, oso) y algún niño con su fuerte de nieve.
+const texBaliza = (() => {
+  const c = document.createElement("canvas"); c.width = 4; c.height = 64;
+  const x = c.getContext("2d");
+  for (let k = 0; k < 8; k++) { x.fillStyle = k % 2 ? "#1c2330" : "#ff7a1a"; x.fillRect(0, k * 8, 4, 8); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+})();
+const geoBaliza = new THREE.CylinderGeometry(0.06, 0.06, 1.9, 6); geoBaliza.translate(0, 0.95, 0);
+const matBaliza = new THREE.MeshLambertMaterial({ map: texBaliza });
+const geoBandera = new THREE.BufferGeometry();
+geoBandera.setAttribute("position", new THREE.Float32BufferAttribute([0, 1.95, 0, 0, 1.35, 0, 0.85, 1.7, 0], 3));
+const matBanderaR = new THREE.MeshBasicMaterial({ color: 0xd8342c, side: THREE.DoubleSide });
+const matBanderaA = new THREE.MeshBasicMaterial({ color: 0x2a5ad8, side: THREE.DoubleSide });
+const matPalo = new THREE.MeshLambertMaterial({ color: 0xe8ecf2 });
+const ANIMALES = [["obstaculos/ciervo", 1.9], ["obstaculos/alce", 2.3], ["obstaculos/oso_pardo", 1.6], ["obstaculos/ciervo", 1.8]];
+function decorar(grupo, x0, hasta) {
+  const rd = rngDe(semillaCosas * 3571 + x0 * 7 + 5);
+  // balizas cada 24-34 m, al borde de la pista
+  for (let x = x0 + rd() * 24; x < hasta; x += 24 + rd() * 10) {
+    const b = new THREE.Mesh(geoBaliza, matBaliza);
+    b.position.set(x, suelo(x) - 0.05, -2.6);
+    grupo.add(b);
+  }
+  // banderines a la entrada y en el labio de cada trampolín
+  for (const f of rasgos) {
+    if (f.x0 < x0 || f.x0 >= x0 + TROZO) continue;
+    for (const [x, mat] of [[f.x0 - f.largo - 1.5, matBanderaR], [f.x0 - 0.3, matBanderaA]]) {
+      const palo = new THREE.Mesh(geoBaliza, matPalo);
+      palo.position.set(x, suelo(x) - 0.05, -2.2);
+      grupo.add(palo);
+      const ban = new THREE.Mesh(geoBandera, mat);
+      ban.position.set(x, suelo(x) - 0.05, -2.2);
+      grupo.add(ban);
+    }
+  }
+  // un animal de vez en cuando en la nieve de atrás, de lado
+  if (rd() < 0.38) {
+    const [clave, alto] = ANIMALES[Math.floor(rd() * ANIMALES.length)];
+    const x = x0 + 8 + rd() * (TROZO - 16);
+    if (x < hasta) { const m = plantar(clave, alto, x, -12 - rd() * 5, rd() < 0.5 ? Math.PI / 2 : -Math.PI / 2, 4); if (m) grupo.add(m); }
+  }
+  // un niño con su fuerte de nieve, más de tarde en tarde
+  if (rd() < 0.14) {
+    const x = x0 + 10 + rd() * (TROZO - 20);
+    if (x < hasta) {
+      const f = plantar("obstaculos/fuerte_nieve", 1.3, x, -8.5, 0, 3.2); if (f) grupo.add(f);
+      const k = plantar("obstaculos/nino_nieve", 1.25, x + 2.2, -8, -0.5, 1.2); if (k) grupo.add(k);
+    }
+  }
+}
 const trozos = new Map();
 function crearTrozo(i) {
   rnd = rngDe(semillaCosas * 7919 + i * 104729 + 13);
-  const x0 = i * TROZO, pos = [], col = [], filo = [];
-  const arriba = new THREE.Color(0xfbfdff), detras = new THREE.Color(0xd9e5f3);
-  const cara = new THREE.Color(0xf0f6fc), medio = new THREE.Color(0xd0e0f0), fondoC = new THREE.Color(0xa4bcda);
+  const x0 = i * TROZO, pos = [], col = [], uv = [], filo = [];
   const n = TROZO / PASO;
+  const U = 1 / 13;   // (la textura se repite cada 13 m)
+  const quad = (a, b, c, d, ca, cb, cc, cd, ua, ub, uc, ud) => {
+    pos.push(...a, ...b, ...c, ...a, ...c, ...d);
+    for (const q of [ca, cb, cc, ca, cc, cd]) col.push(q.r, q.g, q.b);
+    for (const q of [ua, ub, uc, ua, uc, ud]) uv.push(q[0], q[1]);
+  };
+  // La parte de arriba, de delante (blanca) al fondo (azulada), hasta 16 m atrás.
+  const FONDO = [[2, new THREE.Color(0xfbfdff)], [-2.5, new THREE.Color(0xf2f7fc)], [-8, new THREE.Color(0xe0eaf5)], [-16, new THREE.Color(0xd5e2f0)], [-34, new THREE.Color(0xc6d6e8)]];
   let ya = suelo(x0);
-  const quad = (a, b, c, d, ca, cb, cc, cd) => { pos.push(...a, ...b, ...c, ...a, ...c, ...d); for (const q of [ca, cb, cc, ca, cc, cd]) col.push(q.r, q.g, q.b); };
   for (let k = 0; k < n; k++) {
     const xa = x0 + k * PASO, xb = xa + PASO, yb = suelo(xb);
-    // la cara de delante: blanca arriba y azulandose hacia abajo
-    quad([xa, ya, 2], [xa, ya - 5, 2], [xb, yb - 5, 2], [xb, yb, 2], cara, medio, medio, cara);
-    quad([xa, ya - 5, 2], [xa, ya - 60, 2], [xb, yb - 60, 2], [xb, yb - 5, 2], medio, fondoC, fondoC, medio);
-    // la parte de arriba: blanca delante y algo azulada al fondo
-    quad([xa, ya, 2], [xb, yb, 2], [xb, yb, -10], [xa, ya, -10], arriba, arriba, detras, detras);
-    filo.push(xa, ya, 2.02, xa, ya - 0.22, 2.02, xb, yb - 0.22, 2.02, xa, ya, 2.02, xb, yb - 0.22, 2.02, xb, yb, 2.02);
+    // la pared de delante, por capas (las de abajo ondulan un poco)
+    const oa = ola(xa), ob = ola(xb);
+    for (let c = 0; c < CAPAS.length - 1; c++) {
+      const [h1, c1] = CAPAS[c], [h2, c2] = CAPAS[c + 1];
+      const w1 = h1 >= 3 ? 1 : 0, w2 = h2 >= 3 ? 1 : 0;
+      const a1 = ya - h1 - oa * w1, a2 = ya - h2 - oa * w2, b1 = yb - h1 - ob * w1, b2 = yb - h2 - ob * w2;
+      quad([xa, a1, 2], [xa, a2, 2], [xb, b2, 2], [xb, b1, 2], c1, c2, c2, c1,
+        [xa * U, a1 * U], [xa * U, a2 * U], [xb * U, b2 * U], [xb * U, b1 * U]);
+    }
+    // la parte de arriba
+    for (let c = 0; c < FONDO.length - 1; c++) {
+      const [z1, c1] = FONDO[c], [z2, c2] = FONDO[c + 1];
+      quad([xa, ya, z1], [xb, yb, z1], [xb, yb, z2], [xa, ya, z2], c1, c1, c2, c2,
+        [xa * U, z1 * U], [xb * U, z1 * U], [xb * U, z2 * U], [xa * U, z2 * U]);
+    }
+    filo.push(xa, ya - 0.1, 2.02, xa, ya - 0.24, 2.02, xb, yb - 0.24, 2.02, xa, ya - 0.1, 2.02, xb, yb - 0.24, 2.02, xb, yb - 0.1, 2.02);   // (bajo el filo blanco: que se lea bien por dónde va la pista)
     ya = yb;
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
-  g.computeVertexNormals();
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
   const gf = new THREE.BufferGeometry();
   gf.setAttribute("position", new THREE.Float32BufferAttribute(filo, 3));
   const grupo = new THREE.Group();
@@ -411,7 +675,7 @@ function crearTrozo(i) {
     cap.position.set(x, y + r * 0.62, 2.3); cap.scale.set(r * 1.1, r * 0.25, 0.3);
     grupo.add(cap);
   };
-  for (let k = 0; k < 4; k++) { const x = x0 + rnd() * TROZO; roca(x, suelo(x) - 3 - rnd() * 14, 0.7 + rnd() * 1.1); }
+  for (let k = 0; k < 4; k++) { const x = x0 + rnd() * TROZO, y = suelo(x) - 3 - rnd() * 14, rr = 0.7 + rnd() * 1.1; if (k < 2) roca(x, y - 4, rr * 0.55); else { rnd(); rnd(); } }   // (29/11: menos, más pequeñas y más abajo; los rnd() de más, para no mover de sitio lo demás)
   for (const f of rasgos) if (f.x0 >= x0 && f.x0 < x0 + TROZO) {
     const alto = f.alto + f.caida;
     for (let k = 0; k < 4; k++) roca(f.x0 + 0.4 + rnd() * 0.6, suelo(f.x0 + 1) + alto * (0.15 + 0.22 * k), 0.8 + rnd() * 0.6);
@@ -434,6 +698,7 @@ function crearTrozo(i) {
     }
     x += 4 + rnd() * 8;
   }
+  decorar(grupo, x0, hasta);
   scene.add(grupo);
   trozos.set(i, grupo);
   ponerCosas(x0);
@@ -618,7 +883,12 @@ function finVuelo(f) {
   }
   return f.fin;
 }
-function cercaDeTrampolin(x) { return rasgos.some((f) => x > f.x0 - f.largo - 30 && x < finVuelo(f) - 6); }
+// (29/11: el bot caía de un trampolín más rápido de lo normal y se encontraba
+// un montón a 5 m: ni tiempo de verlo. Ahora nada hasta 14 m pasado donde se
+// cae yendo lo más rápido posible; si se cae antes, hay más sitio. Lo que
+// queda debajo del vuelo no molesta: se pasa por encima o, al caer, se aplasta.)
+function cercaDeTrampolin(x) { return rasgos.some((f) => x > f.x0 - f.largo - 30 && x < finVueloV(f, V_MAX) + 14); }
+let sigueDesde = 0;   // (donde puede ir lo siguiente: un montón cerca del final de un trozo aparta el primero del siguiente)
 function ponerCosas(x0) {
   if (x0 < 40) return;
   // Un arco de tacos por el vuelo de cada trampolín (en el nivel, con un
@@ -647,11 +917,11 @@ function ponerCosas(x0) {
     if (m >= x0) ponerMoto(m);
   }
   const hasta = NIV ? Math.min(x0 + TROZO, NIV.largo - 110) : x0 + TROZO;
-  let x = x0 + 6 + rnd() * 8;
+  let x = Math.max(x0 + 6 + rnd() * 8, sigueDesde), pareja = false;
   while (x < hasta) {
     if (!cercaDeTrampolin(x) && !cercaDeMoto(x)) {
       const r = rnd();
-      if (r < 0.7) {
+      if (r < 0.85) {   // (29/11: 0,7 → 0,85: había pocas cosas que saltar, unas 11 en toda la bajada)
         // (lo de la calle de Denver: el montón de nieve, el trineo y la roca)
         const tipo = r < 0.2 ? "roca" : r < 0.34 ? "trineo" : "monton";
         if (ponerObstaculo(x, tipo)) {
@@ -659,6 +929,12 @@ function ponerCosas(x0) {
           const xj = x - 0.3 * V_TACOS * Math.cos(Math.atan(pendiente(x))), aj = Math.atan(pendiente(xj));
           const pts = arco(xj, suelo(xj), V_TACOS * Math.cos(aj) - IMPULSO * Math.sin(aj), V_TACOS * Math.sin(aj) + IMPULSO * Math.cos(aj), x + 6);
           for (let k = -1; k <= 3; k += 2) { const y = alturaEn(pts, x + k); if (y !== null) ponerTaco(x + k, y + 1.4, "monton"); }
+          // 29/11: o una pareja muy junta (un salto pasa las dos) o el
+          // siguiente donde da tiempo a caer del salto y verlo venir.
+          if (rnd() < 0.22 && !pareja) { pareja = true; x += 5 + rnd() * 2; continue; }
+          pareja = false;
+          x += 30 + rnd() * 16;
+          continue;
         }
       } else {
         for (let k = 0; k < 4; k++) ponerTaco(x + k * 2.2, suelo(x + k * 2.2) + 1.3);
@@ -666,6 +942,7 @@ function ponerCosas(x0) {
     }
     x += 11 + rnd() * 13;
   }
+  sigueDesde = x;
   // Detrás de cada moto, cosas para romper (si la has perdido, se saltan).
   for (let k = 0; ; k++) {
     const m = sitioMoto(k);
@@ -730,7 +1007,7 @@ const texCopo = (() => {
   return new THREE.CanvasTexture(c);
 })();
 const particulas = [];
-for (let i = 0; i < 90; i++) {
+for (let i = 0; i < 150; i++) {   // (29/11: 90 → 150: más nieve al girar y al caer)
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: texCopo, transparent: true, depthWrite: false }));
   s.visible = false;
   scene.add(s);
@@ -817,9 +1094,10 @@ scene.add(new THREE.LineSegments(huellaGeo, new THREE.LineBasicMaterial({ color:
 let huellaPts = [], huellaCorte = true;
 // Copos que caen (pegados a la camara, por delante de todo).
 const copos = [];
-for (let i = 0; i < 55; i++) {
-  const c = new THREE.Sprite(new THREE.SpriteMaterial({ map: texCopo, transparent: true, depthWrite: false, opacity: 0.75, fog: false }));
-  const t = 0.12 + Math.random() * 0.22;
+for (let i = 0; i < 85; i++) {   // (29/11: 55 → 85, y algunos más grandes y más claros)
+  const grande = i % 6 === 0;
+  const c = new THREE.Sprite(new THREE.SpriteMaterial({ map: texCopo, transparent: true, depthWrite: false, opacity: grande ? 0.45 : 0.75, fog: false }));
+  const t = grande ? 0.38 + Math.random() * 0.2 : 0.1 + Math.random() * 0.22;
   c.scale.set(t, t, 1);
   c.position.set((Math.random() - 0.5) * 22, (Math.random() - 0.5) * 52, -20);
   c.userData.v = 1.2 + Math.random() * 1.8; c.userData.f = Math.random() * 6;
@@ -863,7 +1141,7 @@ function reiniciar(desde = 0, tacosIni = 0) {
   huellaPts = []; huellaCorte = true;
   semilla = NIV ? NIV.semilla : 7 + Math.floor(Math.random() * 100000);
   semillaCosas = NIV ? NIV.semilla : semilla;
-  rasgos = []; rasgosHasta = 60; objSig = 0; chapaSig = 0;
+  rasgos = []; rasgosHasta = 60; objSig = 0; chapaSig = 0; sigueDesde = 0;
   FIN = null;
   if (NIV) {
     const x0 = NIV.largo - 70;
@@ -875,9 +1153,9 @@ function reiniciar(desde = 0, tacosIni = 0) {
   const x0 = desde;
   Object.assign(E, {
     fase: "espera", x: x0, y: suelo(x0), s: desde ? 18 : 14, vx: 14, vy: 0, ang: Math.atan(pendiente(x0)), suelo: true,
-    dedo: false, giroAcum: 0, tumbo: 0, intocable: 0, salto: 0, buffer: 0, desdeTrampolin: false,
+    dedo: false, dedoT: 0, aL: 0, aLt: 0, giroAcum: 0, tumbo: 0, intocable: 0, salto: 0, buffer: 0, desdeTrampolin: false,
     tacos: tacosIni, vueltasTot: 0, choques: 0, perfectos: 0, combo: 0, comboMax: 0, t: desde ? 60 : 0,
-    bx: x0 - BOLA_HUECO, bv: BOLA_V0, camX: x0 + 7.5, camY: suelo(x0) - 11, camD: 0, rastro: 0, rastroBola: 0, aterriza: null,
+    bx: x0 - BOLA_HUECO, bv: BOLA_V0, vRef: 14, camX: x0 + 7.5, camY: suelo(x0) - 11, camD: 0, rastro: 0, rastroBola: 0, aterriza: null,
     ayudaSalto: !!desde, ayudaVuelta: !!desde, controlHecho: !!desde, finT: 0, avisado: false,
     objs: new Set(), chps: new Set(), moto: 0, suelta: null,
   });
@@ -924,7 +1202,7 @@ function saltar() {
   const a = Math.atan(pendiente(E.x));
   E.vx = E.s * Math.cos(a) - IMPULSO * Math.sin(a);
   E.vy = E.s * Math.sin(a) + IMPULSO * Math.cos(a);
-  E.suelo = false; E.giroAcum = 0; E.salto = 0; E.desdeTrampolin = false;
+  E.suelo = false; E.giroAcum = 0; E.salto = 0; E.desdeTrampolin = false; E.dedoT = 0; E.aLt = 0;
   sndJump();
   return true;
 }
@@ -953,7 +1231,7 @@ function aterrizar() {
   const rapidez = Math.hypot(E.vx, E.vy), aLo = E.vx * Math.cos(a) + E.vy * Math.sin(a);
   E.s = Math.min(vMax(), Math.max(V_MIN, 0.6 * rapidez + 0.4 * aLo));
   E.suelo = true; E.y = suelo(E.x); E.ang = a;
-  nubeNieve(E.x, E.y + 0.2, E.salto > 0.6 ? 12 : 5, 3, 1.0);
+  nubeNieve(E.x, E.y + 0.2, E.salto > 0.6 ? 20 : 8, 3.4, 1.15);   // (29/11: más polvo al caer)
   if (desvio > TOLERANCIA) {
     // (en moto, se rompe ella y sigues esquiando)
     if (E.moto > 0) { bajarMoto(true); E.s = Math.max(V_MIN, E.s * 0.8); E.intocable = 1; E.combo = 0; aviso(tx("motoRota"), tx("motoRotaSub"), 1400); return; }
@@ -968,7 +1246,7 @@ function aterrizar() {
     E.s = Math.min(vMax(), E.s + 4 * vueltas);
     // (y la bola se queda atrás: las volteretas son la forma de escaparse)
     const cerca = E.x - E.bx < 9;
-    const atras = Math.min(8 * vueltas, BOLA_HUECO - (E.x - E.bx));
+    const atras = Math.min(BOLA_VUELTA * vueltas, BOLA_HUECO - (E.x - E.bx));
     if (atras > 0) E.bx -= atras;
     const T = tx("trucos");
     const titulo = (vueltas < T.length ? T[vueltas] : tx("trucoMas", { n: vueltas })) + (clavado ? `<br>${tx("clavado")}` : "");
@@ -1041,7 +1319,7 @@ function paso(dt) {
     E.x = nx;
     if (yBal - yS > 0.09 && E.tumbo <= 0) {
       // El suelo se va (un trampolín o un cortado): a volar.
-      E.suelo = false; E.vx = E.s * tx_; E.vy = E.s * ty; E.y = yBal; E.giroAcum = 0; E.salto = 0;
+      E.suelo = false; E.vx = E.s * tx_; E.vy = E.s * ty; E.y = yBal; E.giroAcum = 0; E.salto = 0; E.dedoT = 0; E.aLt = 0;
       E.desdeTrampolin = rasgos.some((f) => Math.abs(f.x0 - E.x) < 3);
     } else {
       E.y = yS;
@@ -1051,9 +1329,18 @@ function paso(dt) {
     E.salto += dt;
     E.vy -= G * dt;
     E.x += E.vx * dt; E.y += E.vy * dt;
-    const aS = Math.atan(pendiente(E.x));
-    if (E.dedo) { E.ang += GIRO * dt; E.giroAcum += GIRO * dt; }
-    else if (Math.abs(envolver(E.ang - aS)) < 1.0) E.ang += envolver(aS - E.ang) * Math.min(1, dt * 3);
+    // (la cuesta de donde vas a caer, 30 veces por segundo)
+    E.aLt -= dt;
+    if (E.aLt <= 0) { E.aLt = 1 / 30; const c = caida(); E.aL = Math.atan(pendiente(c ? c.x : E.x)); }
+    E.dedoT = E.dedo ? E.dedoT + dt : 0;
+    const w = E.dedo && E.dedoT > UMBRAL ? GIRO * Math.min(1, (E.dedoT - UMBRAL) / ARRANQUE) : 0;
+    if (w > 0) { E.ang += w * dt; E.giroAcum += w * dt; }
+    else {
+      // (soltado: si va cerca de la buena postura, se coloca solo; si le
+      // faltaba un poco para acabar la vuelta, la acaba)
+      const d = envolver(E.aL - E.ang);
+      if (d < AYUDA && d > -AYUDA_ATRAS) { const k = Math.sign(d) * Math.min(Math.abs(d), AYUDA_V * dt); E.ang += k; if (k > 0 && E.giroAcum > 0.5) E.giroAcum += k; }
+    }
     if (E.y <= suelo(E.x)) aterrizar();
   }
   // Montones, rocas y trineos: por el suelo, tortazo (saltándolos, nada).
@@ -1061,7 +1348,13 @@ function paso(dt) {
     if (m.tocado || Math.abs(m.x - E.x) > 0.9) continue;
     if (E.y - suelo(m.x) < m.alto * 0.8) {
       m.tocado = true;
-      if (E.moto > 0) romper(m); else chocar(`${tx("tortazo")}<small>${tx("tocaSaltar")}</small>`);
+      // 29/11: el bot caía encima de un montón tras un bache de la ladera que
+      // le lanzaba sin tocar nada (en el aire no se puede hacer nada). Caer
+      // encima lo aplasta; el tortazo es ir por el suelo o saltar tarde.
+      const cayendo = !E.suelo && E.vy - pendiente(E.x) * E.vx < -1;
+      if (E.moto > 0) romper(m);
+      else if (cayendo) { romper(m); E.s = Math.max(V_MIN, E.s * 0.92); }
+      else chocar(`${tx("tortazo")}<small>${tx("tocaSaltar")}</small>`);
     }
   }
   // La moto de nieve: se monta pasando por ella (por encima, en un salto alto, no).
@@ -1087,7 +1380,14 @@ function paso(dt) {
     if (NIV.alControl) NIV.alControl({ tacos: E.tacos });
   }
   // La bola: va cogiendo velocidad; si te alcanza, se acabó.
-  E.bv = velBola(E.t);
+  // 29/11: la bola iba siempre a la misma velocidad y en los tramos suaves
+  // corría tanto como tú: tras un tortazo ya no te la quitabas. Ahora va a
+  // poco menos de tu paso de los últimos segundos (sin contar los tortazos):
+  // un tortazo la acerca; bajando limpio, se queda atrás poco a poco.
+  if (E.tumbo <= 0 && E.intocable <= 0) { const vh = E.suelo ? E.s * Math.cos(E.ang) : E.vx; E.vRef += (vh - E.vRef) * Math.min(1, dt / 3); }
+  // (y ya encima, pierde algo de empuje: un tortazo da un buen susto, pero se
+  // puede escapar; dos seguidos, no)
+  E.bv = Math.min(velBola(E.t), BOLA_PASO * E.vRef) * (0.82 + 0.18 * Math.min(1, Math.max(0, E.x - E.bx) / 12));
   E.bx += E.bv * dt;
   if (E.bx < E.x - BOLA_HUECO) E.bx = E.x - BOLA_HUECO;   // (no se queda atrás: siempre aprieta)
   if (E.bx + BOLA_R * 0.7 >= E.x) { pillar(); return; }
@@ -1204,7 +1504,8 @@ function dibujar(dt) {
     sombra.visible = true;
     sombra.position.set(c.x, suelo(c.x), 0);
     sombra.rotation.z = aL;
-    const bien = Math.abs(envolver(E.ang - aL)) < TOLERANCIA - 0.1;
+    const dd = envolver(aL - E.ang), dv = Math.abs(dd);
+    const bien = dv < TOLERANCIA - 0.1 || (dd < AYUDA - 0.1 && dd > -AYUDA_ATRAS + 0.1 && c.t > dv / AYUDA_V + 0.05);
     matEsqui.color.copy(bien ? VERDE : E.giroAcum > 0.5 ? NARANJA : ROJO);
     sombraM.scale.set(1.6, 0.6, 1);
   } else {
@@ -1266,6 +1567,7 @@ function dibujar(dt) {
     m.position.x = E.camX - (((E.camX * f) % P) + P) % P;
     m.position.y = E.camY + dy;
   }
+  moverTelesilla(dt, E.camX);
   // (mirando un poco hacia abajo: el horizonte queda en el tercio de arriba,
   // con las montañas por encima de los bosques)
   const recorrido = NIV ? NIV.largo : 2500;
@@ -1298,7 +1600,8 @@ function dibujar(dt) {
   } else elMoto.style.display = "none";
   if (vozHasta && performance.now() > vozHasta) { elVoz.style.opacity = 0; vozHasta = 0; }
   const hueco = E.x - E.bx;
-  if (hueco > 14 && E.fase === "juego") { elBola.style.display = "block"; elBola.textContent = tx("laBola", { n: Math.floor(hueco) }); }
+  // (29/11: salía siempre, también con la bola lejos; ahora solo si se acerca)
+  if (hueco < 20 && hueco > 3 && E.fase === "juego") { elBola.style.display = "block"; elBola.textContent = tx("laBola", { n: Math.floor(hueco) }); }
   else elBola.style.display = "none";
   if (msgHasta && performance.now() > msgHasta) { elMsg.style.opacity = 0; msgHasta = 0; }
   renderer.clear();
@@ -1402,7 +1705,8 @@ function bucle(ahora) {
 let cargado = null;
 function cargar(conNivel) {
   if (!cargado) cargado = Promise.all([cargarPersonaje(),
-    cargarCarpeta("obstaculos", ["pino_nevado", "munieco_nieve", "monton_nieve", "bola_nieve", "trineo", "cartel_colorado", "bandera_cuadros"])])
+    cargarCarpeta("obstaculos", ["pino_nevado", "munieco_nieve", "monton_nieve", "bola_nieve", "trineo", "cartel_colorado", "bandera_cuadros",
+      "ciervo", "alce", "oso_pardo", "fuerte_nieve", "nino_nieve", "telesilla"])])
     .then(() => hacerBola());
   const extra = conNivel ? cargarCarpeta("denver", ["capitolio_colorado", "arco_denver", "oso_azul", "union_station_den", "torre_daniels"]).catch(() => null) : null;
   return Promise.all([cargado, extra]);
@@ -1460,7 +1764,9 @@ const controlador = {
 // Para las pruebas automáticas (desde la consola del navegador).
 window.__esqui = {
   estado: () => ({ fase: E.fase, x: Math.round(E.x * 10) / 10, y: Math.round(E.y * 10) / 10, s: Math.round(E.s * 10) / 10, suelo: E.suelo,
-    ang: Math.round(E.ang * 100) / 100, tacos: E.tacos, vueltas: E.vueltasTot, choques: E.choques, perfectos: E.perfectos, comboMax: E.comboMax, hueco: Math.round(E.x - E.bx) }),
+    ang: Math.round(E.ang * 100) / 100, tacos: E.tacos, vueltas: E.vueltasTot, choques: E.choques, perfectos: E.perfectos, comboMax: E.comboMax, hueco: Math.round(E.x - E.bx),
+    giro: E.giroAcum, tumbo: E.tumbo, intocable: E.intocable, trampolin: E.desdeTrampolin, aire: E.salto, moto: E.moto, vx: E.vx, vy: E.vy, t: E.t,
+    objs: E.objs ? E.objs.size : 0, chps: E.chps ? E.chps.size : 0 }),
   empezar: () => { controlador.empezar(); E.fase = "juego"; ocultarCapa(); },
   dedo: (on) => (on ? dedoAbajo() : dedoArriba()),
   avanzar: (seg, cada) => {
@@ -1472,7 +1778,7 @@ window.__esqui = {
   },
   sinDibujar: (v) => { sinDibujar = v; }, dibujar: (dt = 1 / 60) => dibujar(dt), suelo, pendiente, rasgos: () => rasgos, montones: () => obstaculos,
   verde: () => matEsqui.color.getHex() === VERDE.getHex(),
-  tacos: () => tacos, nivel: () => NIV,
+  tacos: () => tacos, nivel: () => NIV, camara: () => camera, esquiador: () => esquiador,
   moto: () => E.moto, motos: () => motos.map((m) => ({ x: Math.round(m.x), cogida: m.cogida })), sitiosMoto: () => [0, 1, 2, 3].map(sitioMoto),
   irA: (x) => { Object.assign(E, { x, y: suelo(x), suelo: true, ang: Math.atan(pendiente(x)), bx: x - BOLA_HUECO, camX: x + 7.5, camY: suelo(x) - 11 }); },
 };
