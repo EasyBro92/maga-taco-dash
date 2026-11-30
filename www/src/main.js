@@ -295,7 +295,7 @@ function pintarMisiones(id) {
   }).join("");
 }
 const colaAvisos = [];
-let avisoVisible = false;
+let avisoVisible = false, avisoEnPantalla = null;
 function avisarMisiones(cumplidas) {
   for (const c of cumplidas) colaAvisos.push(`${t("misionCumplida")} +${c.premio} ${TACO_IMG()}`);
   if (!avisoVisible) siguienteAviso();
@@ -307,7 +307,13 @@ function avisoVerde(html) {
 }
 function siguienteAviso() {
   const el = document.getElementById("misionToast");
+  // (01/12: en plena bajada de esquí salía justo encima del esquiador; los
+  // que quedan en la cola esperan a que termine la bajada)
+  if (colaAvisos.length && gameState === "esqui" && esqui && esqui.estado().fase === "juego") {
+    avisoVisible = true; avisoEnPantalla = null; el.classList.add("hidden"); setTimeout(siguienteAviso, 500); return;
+  }
   const texto = colaAvisos.shift();
+  avisoEnPantalla = texto || null;
   if (!texto) { avisoVisible = false; el.classList.add("hidden"); return; }
   avisoVisible = true;
   el.innerHTML = texto;
@@ -704,6 +710,9 @@ function prepararEsqui(desde, tacos) {
   jefesCarrera = 0; paseContado = false; pausado = false; cuenta = 0;
   if (!desde) misiones.empezarPartida();
   gameState = "esqui";
+  // (01/12: el aviso verde que siguiera en pantalla, p. ej. al darle a OTRA
+  // VEZ, se guarda para el final: si no, tapa al esquiador al arrancar)
+  if (avisoEnPantalla) { colaAvisos.unshift(avisoEnPantalla); avisoEnPantalla = null; document.getElementById("misionToast").classList.add("hidden"); }
   for (const id of ["mapaGira", "startScreen", "choqueNivel", "gameOverScreen", "nivelFin", "pausaOverlay", "hud", "cuentaAtras",
     "shopOverlay", "paseOverlay", "leaderboardOverlay", "sinFinOverlay", "settingsOverlay", "cuentaOverlay", "bannerNivel", "tramoBanner"]) {
     const el = document.getElementById(id);

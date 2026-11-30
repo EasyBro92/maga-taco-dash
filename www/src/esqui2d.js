@@ -241,9 +241,13 @@ const ESTILO = `
 .esqTacos img { width: 34px; height: 34px; }
 .esqBola { left: 50%; top: calc(64px + env(safe-area-inset-top)); transform: translateX(-50%); white-space: nowrap; font-size: 18px; font-weight: 700; color: #fff;
   background: rgba(200,48,42,0.85); padding: 6px 12px; border-radius: 14px; text-shadow: none; display: none; }
-.esqMsg { left: 8px; right: 8px; top: 30%; text-align: center; font-size: 34px; line-height: 1.15; font-weight: 700; color: #ffd84a; opacity: 0; transition: opacity 0.25s;
-  text-shadow: 0 3px 0 #1c2a4a, 0 0 10px #1c2a4a, 0 0 18px rgba(28,42,74,0.8); }
-.esqMsg small { display: block; font-size: 19px; color: #fff; margin-top: 4px; }
+/* (01/12: salían al 30 % de la altura, justo donde va el esquiador: lo
+   tapaban el 73 % del tiempo. Ahora van abajo a la izquierda, dentro de la
+   nieve, por debajo de la pista: la cámara nunca pone ahí al esquiador y la
+   pista que viene baja por la derecha. Crecen hacia arriba si son largos.) */
+.esqMsg { left: 10px; width: min(64%, 320px); bottom: calc(78px + env(safe-area-inset-bottom)); text-align: center; font-size: 25px; line-height: 1.1; font-weight: 700;
+  color: #ffd84a; opacity: 0; transition: opacity 0.25s; text-shadow: 0 3px 0 #1c2a4a, 0 0 10px #1c2a4a, 0 0 18px rgba(28,42,74,0.8); }
+.esqMsg small { display: block; font-size: 16px; color: #fff; margin-top: 3px; }
 .esqCapa { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
   background: rgba(20,40,80,0.55); color: #fff; padding: 20px; }
 .esqCapa h1 { margin: 0 0 6px; font-size: 34px; color: #ffd84a; text-shadow: 0 3px 0 #1c2a4a; }

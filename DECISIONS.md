@@ -3282,3 +3282,29 @@ Lo visual:
   más nieve al girar y al caer.
 - Boston, sin publicar, pasa a la v88.
 
+
+## 01/12/2026: los letreros del Esquí ya no tapan al esquiador (v88)
+
+Isidro: «las letras se ponen justo donde está el personaje».
+
+- **Lo medido.** Con la cámara del juego y el bot de `herramientas/bot-esqui.js`,
+  en vertical (393×852) el esquiador va entre el 20 % y el 63 % de la altura,
+  y los letreros (`.esqMsg`) salían al 30 %: tapaban al esquiador el 73 % del
+  tiempo, y 81 de 83 letreros de dos bajadas le caían encima.
+- **Dónde van ahora.** Abajo a la izquierda (`left: 10px; width: min(64%, 320px);
+  bottom: 78px`, letra de 25 px), dentro de la nieve y por debajo de la pista:
+  la ladera baja hacia la derecha, así que bajarlos a lo ancho habría tapado
+  los montones que vienen. Crecen hacia arriba si son largos y quedan por
+  encima de los subtítulos de las voces.
+- **Comprobado.** 131 letreros en tres bajadas del bot: ninguno toca al
+  esquiador. Por fotogramas, el sitio queda libre (sin esquiador y bajo la
+  pista) entre el 91 % (el combo más largo) y el 100 % del tiempo en 393×852,
+  y el 99-100 % en tableta; en una
+  pantalla corta (360×640) el combo más largo puede pisar la pista de muy
+  lejos, nunca al esquiador.
+- **El aviso verde** («¡Misión cumplida!», «¡Pase: escalón…!») salía a
+  246 px de arriba, también encima del esquiador. En plena bajada de esquí
+  ahora espera al final, y el que siguiera en pantalla al darle a OTRA VEZ
+  se guarda para el final de esa bajada (`main.js`, `siguienteAviso` y
+  `prepararEsqui`). En la calle no cambia nada.
+- Boston, que iba a ser la v88, pasa a la v89.
