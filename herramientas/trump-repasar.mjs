@@ -11,6 +11,10 @@
 //   - si después de la última oye otra («Made in America is back now»), el
 //     final pasa a esa última palabra y la siguiente queda como tope;
 //   - si falta la última, acaba 0,3 s después (y sin tope).
+// Lo de delante solo se quita si no es parte de la frase (whisper a veces se
+// come una palabra y la siguiente se le parece: «is governed by Americans»).
+//   --de fuente1,fuente2   solo las frases de esas grabaciones (las ya
+//                          repasadas a mano no se vuelven a tocar).
 // Lo apunta en trump-tiempos.json; luego hay que volver a cortar con trump.mjs.
 import fs from "node:fs";
 import path from "node:path";
@@ -54,8 +58,10 @@ function palabras(wav) {
 }
 
 let cambios = 0;
+const i = process.argv.indexOf("--de"), soloDe = i > 0 ? process.argv[i + 1].split(",") : null;
 for (const [archivo, { texto, desde }] of Object.entries(donde)) {
   if (!CORTES[texto] || !tiempos[texto]) continue;
+  if (soloDe && !soloDe.includes(CORTES[texto][0])) continue;
   const esperadas = CORTES[texto][1].split(" ");
   const oidas = palabras(path.join(cortes, archivo));
   if (!oidas.length) { console.log(`${texto.padEnd(48)} (no oye nada)`); continue; }
@@ -64,7 +70,7 @@ for (const [archivo, { texto, desde }] of Object.entries(donde)) {
   const notas = [];
   // El principio.
   const k = oidas.findIndex((p) => parecida(p.w, esperadas[0]));
-  if (k > 0 && k <= 3) { t[0] = abs(oidas[k].a) - 0.02; notas.push(`sobra «${oidas.slice(0, k).map((p) => p.w).join(" ")}» delante`); }
+  if (k > 0 && k <= 3 && !oidas.slice(0, k).some((p) => esperadas.some((e) => parecida(p.w, e)))) { t[0] = abs(oidas[k].a) - 0.02; notas.push(`sobra «${oidas.slice(0, k).map((p) => p.w).join(" ")}» delante`); }
   else if (k < 0 && esperadas.length > 2 && oidas.slice(0, 2).some((p) => parecida(p.w, esperadas[1]) || parecida(p.w, esperadas[2]))) {
     t[0] = +(t[0] - 0.35).toFixed(2); notas.push(`falta «${esperadas[0]}»`);
   }

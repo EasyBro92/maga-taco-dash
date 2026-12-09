@@ -13,6 +13,9 @@ están en herramientas/trump-cortes.mjs; entre ellas:
   - «President Trump Delivers the State of the Union Address 2020» (la Casa Blanca)
   - «President Trump Addresses Joint Session of Congress, March 4, 2025» (la Casa Blanca)
   - los vídeos del Día de la Liberación y de la Edad de Oro (la Casa Blanca, 2025)
+  - (09/12) los Estados de la Unión de 2018 y 2019, la ONU 2018, la investidura de
+    2025, el muro (2017 y 2018), Phoenix 2017, la Gran y Hermosa Ley, la Cúpula
+    Dorada y los aranceles del acero (2025): 108 frases de sus dos mandatos.
 Se cortan con herramientas/trump.mjs y se repasan con herramientas/trump-repasar.mjs.
 
 en.*.mp3 / indice.json: el resto de avisos, en inglés con Piper

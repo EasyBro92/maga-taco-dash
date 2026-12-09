@@ -79,6 +79,60 @@ export const CORTES = {
   "THE COMMON SENSE REVOLUTION!": ["congreso_2025", "the common sense revolution", 0],
   "WE ARE DRAINING THE SWAMP!": ["congreso_2025", "we are draining the swamp", 0],
   "THE GOLDEN AGE OF AMERICA HAS ONLY JUST BEGUN!": ["congreso_2025", "the golden age of america has only just begun", 0],
+  //   09/12/2026, sus dos mandatos (Wikimedia Commons, dominio público):
+  //   muro_2017            «Trump on building of wall to protect US border» (VOA, 24/02/2017)
+  //   muro_2018            «The United States needs the security of the Wall on the Southern Border» (la Casa Blanca, 10/01/2018)
+  //   phoenix_2017         «Trump in Phoenix, "Fake News doesn't get it"» (mitin del 22/08/2017; dominio público en Commons)
+  //   gran_ley_2025        «IT'S CALLED THE ONE BIG BEAUTIFUL BILL» (la Casa Blanca, 13/06/2025)
+  //   cupula_2025          «President Trump announces the 'Golden Dome'» (la Casa Blanca, 20/05/2025)
+  //   acero_2025           «President Trump Doubles Steel Tariffs to 50%» (la Casa Blanca, 30/05/2025)
+  //   investidura_2025     «President Donald Trump 2025 Inaugural Address» (20/01/2025)
+  //   onu_2018             «President Trump Addresses the 73rd Session of the UN General Assembly» (25/09/2018)
+  "WE'RE GONNA BUILD THE WALL. DON'T WORRY ABOUT IT.": ["muro_2017", "we're gonna build the wall don't worry about it", 0],
+  "WAY, WAY, WAY AHEAD OF SCHEDULE!": ["muro_2017", "way way way ahead of schedule", 0],
+  "THESE ARE BAD DUDES.": ["muro_2017", "these are bad dudes", 0],
+  "ALL I'VE DONE IS KEEP MY PROMISE.": ["muro_2017", "all i've done is keep my promise", 0],
+  "IT'S GOT TO INCLUDE THE WALL. WE NEED THE WALL FOR SECURITY!": ["muro_2018", "it's got to include the wall we need the wall for security", 0],
+  "WE ARE ALL AMERICANS!": ["phoenix_2017", "we are all americans", 0],
+  "NO DREAM BEYOND OUR REACH!": ["phoenix_2017", "no dream beyond our reach", 0],
+  "THE FUTURE BELONGS TO US!": ["phoenix_2017", "the future belongs to us", 0],
+  "THIS IS OUR MOMENT!": ["phoenix_2017", "this is our moment", 0],
+  "IT'S CALLED THE ONE BIG BEAUTIFUL BILL!": ["gran_ley_2025", "it's called the one big beautiful bill", 0],
+  "IT'S THE BIGGEST TAX REDUCTION IN HISTORY!": ["gran_ley_2025", "it's the biggest tax reduction in history", 0],
+  "THE GOLDEN DOME!": ["cupula_2025", "the golden dome", 1],
+  "NOBODY'S GOING TO GET AROUND THAT.": ["acero_2025", "nobody's going to get around that", 0],
+  "I WAS SAVED BY GOD TO MAKE AMERICA GREAT AGAIN.": ["investidura_2025", "i was saved by god to make america great again", 0],
+  "TO PLANT THE STARS AND STRIPES ON THE PLANET MARS!": ["investidura_2025", "plant the stars and stripes on the planet mars", 0],
+  "THE GULF OF AMERICA!": ["investidura_2025", "the gulf of america", 0],
+  "WE WILL BE THE ENVY OF EVERY NATION!": ["investidura_2025", "we will be the envy of every nation", 0],
+  "WE WILL BE A NATION LIKE NO OTHER!": ["investidura_2025", "we will be a nation like no other", 0],
+  "WE WILL NOT BE CONQUERED!": ["investidura_2025", "we will not be conquered", 0],
+  "WE WILL NOT BE INTIMIDATED!": ["investidura_2025", "we will not be intimidated", 0],
+  "AND WE WILL NOT FAIL!": ["investidura_2025", "and we will not fail", 0],
+  "AMERICA WILL BE RESPECTED AGAIN!": ["investidura_2025", "america will be respected again", 0],
+  "WE WILL DRILL, BABY, DRILL!": ["investidura_2025", "we will drill baby drill", 0],
+  "FROM THIS DAY FORWARD, OUR COUNTRY WILL FLOURISH!": ["investidura_2025", "from this day forward our country will flourish", 0],
+  "WE WILL DREAM BOLDLY!": ["investidura_2025", "we will dream boldly", 0],
+  "I DIDN'T EXPECT THAT REACTION, BUT THAT'S OKAY.": ["onu_2018", "i didn't expect that reaction but that's okay", 0],
+  "AMERICA'S ECONOMY IS BOOMING LIKE NEVER BEFORE!": ["onu_2018", "america's economy is booming like never before", 0],
+  "AMERICA IS GOVERNED BY AMERICANS!": ["onu_2018", "america is governed by americans", 0],
+  "WE REJECT THE IDEOLOGY OF GLOBALISM!": ["onu_2018", "we reject the ideology of globalism", 0],
+  //   sotu_2018            «President Trump Delivers the State of the Union Address» (la Casa Blanca, 30/01/2018)
+  "THE STATE OF OUR UNION IS STRONG, BECAUSE OUR PEOPLE ARE STRONG!": ["sotu_2018", "the state of our union is strong because our people are strong", 0],
+  "THIS, IN FACT, IS OUR NEW AMERICAN MOMENT!": ["sotu_2018", "this in fact is our new american moment", 0],
+  "THERE HAS NEVER BEEN A BETTER TIME TO START LIVING THE AMERICAN DREAM!": ["sotu_2018", "there has never been a better time to start living the american dream", 0],
+  "AMERICANS ARE DREAMERS TOO!": ["sotu_2018", "americans are dreamers too", 0],
+  "WE HAVE ENDED THE WAR ON BEAUTIFUL CLEAN COAL!": ["sotu_2018", "we have ended the war on beautiful clean coal", 0],
+  "THE ERA OF ECONOMIC SURRENDER IS TOTALLY OVER!": ["sotu_2018", "the era of economic surrender is totally over", 0],
+  //   sotu_2019            «President Trump Delivers the State of the Union Address 2019» (la Casa Blanca, 05/02/2019)
+  "VICTORY IS WINNING FOR OUR COUNTRY!": ["sotu_2019", "victory is winning for our country", 0],
+  "AMERICA WILL NEVER BE A SOCIALIST COUNTRY!": ["sotu_2019", "america will never be a socialist country", 0],
+  "WALLS WORK AND WALLS SAVE LIVES!": ["sotu_2019", "walls work and walls save lives", 0],
+  "AN ECONOMIC MIRACLE IS TAKING PLACE!": ["sotu_2019", "an economic miracle is taking place", 0],
+  "THAT SOUNDS SO GOOD.": ["sotu_2019", "that sounds so good", 0],
+  "GREAT NATIONS DO NOT FIGHT ENDLESS WARS!": ["sotu_2019", "great nations do not fight endless wars", 0],
+  "WE ARE BORN FREE, AND WE WILL STAY FREE!": ["sotu_2019", "we are born free and we will stay free", 0],
+  "THE HOTTEST ECONOMY ANYWHERE IN THE WORLD!": ["sotu_2019", "the hottest economy anywhere in the world", 0],
 };
 
 // WAV de 16 bits y una pista.

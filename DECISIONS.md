@@ -3361,3 +3361,28 @@ típica de los vídeos traducidos, no es su voz, déjalas en inglés».
 - El tráiler se grabó otra vez (llevaba esos avisos en castellano) y se volvió
   a montar: `promo/trailer-15s.mp4`.
 - Boston pasa a la v92: la v91 serán las frases de sus dos mandatos.
+
+## 09/12/2026: frases de sus dos mandatos (v91)
+
+Isidro: «saca todas sus frases a lo largo de sus 2 mandatos».
+
+- **Lo que hay.** En Wikimedia Commons hay 1.674 vídeos de Trump de dominio
+  público (unas 530 horas): pasarlos todos por whisper no cabe. Se bajaron los
+  11 donde están sus frases más conocidas (unos 580 MB, fuera de git): los
+  Estados de la Unión de 2018 y 2019, la ONU 2018, la investidura de 2025, el
+  muro (2017 y 2018), Phoenix 2017, la Gran y Hermosa Ley, la Cúpula Dorada y
+  los aranceles del acero. Whisper transcribe media hora en unos 3 minutos.
+- **De 65 a 108 frases**, cada una con su traducción: «Walls work and walls
+  save lives!», «America will never be a socialist country!», «I didn't expect
+  that reaction, but that's okay» (la ONU, cuando se rieron), «To plant the
+  stars and stripes on the planet Mars!», «The Gulf of America!», «It's called
+  the One Big Beautiful Bill!», «The Golden Dome!» (sale con las bolas de fuego
+  del dragón)… Repartidas por obstáculos, jefes, la salida, la meta y el ánimo.
+- **Las que no.** «In God we trust» (no se oye entre los aplausos) y «You
+  weren't supposed to do that» (5,7 s, casi todo gritos). «Victory is not
+  winning for our party…» se quedó en su segunda mitad: entera duraba 7,8 s.
+- **El repaso automático** (`trump-repasar.mjs`) solo toca ahora las
+  grabaciones que se le digan (`--de`), y no quita lo de delante si es parte
+  de la frase: tocaba frases ya repasadas a mano y una vez dejó «America is
+  governed by Americans» en «Americans». Las dudosas se miraron a mano.
+- Boston pasa a la v92.
