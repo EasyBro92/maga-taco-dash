@@ -1088,7 +1088,7 @@ function finalCamion(dt, flat, zParadaDada) {
     fin.v = Math.max(5, Math.min(fin.v - dt * 6, -zParada * 1.5 + 4));
     dz = fin.v * dt;
     character.updateRun(dt, Math.max(0.45, fin.v / BASE_SPEED));
-    if (zParada + dz >= 0) { dz = Math.max(0, -zParada); fin.fase = 2; fin.t = 0; showBubble(finTexto(nivelActual), 1300, 3); vibrate([30, 40, 30]); mostrarPremio(premioDe(nivelActual)); spawnConfetti(30); }
+    if (zParada + dz >= 0) { dz = Math.max(0, -zParada); fin.fase = 2; fin.t = 0; showBubble(finTexto(nivelActual), 1300, 3); if (!lider) showBubble(dicho((FRASES[getLang()] || FRASES.es).meta), 2600, 2); vibrate([30, 40, 30]); mostrarPremio(premioDe(nivelActual)); spawnConfetti(30); }
   } else if (fin.fase === 2) {
     character.object3D.rotation.y += (Math.PI - character.object3D.rotation.y) * Math.min(1, dt * 5);
     // 14/11: Nashville: en la meta baila el YMCA (5,3 s en vez de 2,8).
@@ -1172,6 +1172,7 @@ function finalMitin(dt, cb) {
     if (zParada + dz >= -0.02) {
       fin.fase = 2; fin.t = 0;
       showBubble(finTexto(nivelActual), 1300, 3);
+      if (!lider) showBubble(dicho((FRASES[getLang()] || FRASES.es).meta), 2600, 2);
       vibrate([30, 40, 30]);
       mostrarPremio(premioDe(nivelActual));
       spawnConfetti(30);
@@ -1297,7 +1298,7 @@ function pintarBarraJefe(vida) {
 }
 // 31/10: llega el helicoptero de la tele de las Fake News.
 world.onHelicoptero(() => {
-  setTimeout(() => { if (gameState === "playing") showBubble((FRASES[getLang()] || FRASES.es).furgoneta, 1600); }, 1200);
+  setTimeout(() => { if (gameState === "playing") showBubble(dicho((FRASES[getLang()] || FRASES.es).furgoneta), 1600); }, 1200);
 });
 // 08/11/2026 (2): el desvio (levels.js, aplicarGiros). 27/11: Isidro: «no
 // quiero que salga un cartel en grande, puede salir arriba en pequeño; solo
@@ -1444,8 +1445,8 @@ function lanzarFrase() {
   const f = FRASES[getLang()] || FRASES.es;
   const o = world.primerObstaculo(currentLane, 60);
   let texto, objetivo;
-  if (o) { texto = f[o.pool] && f[o.pool] !== dichasHace[dichasHace.length - 1] ? f[o.pool] : sinRepetir(f.nada); objetivo = o; }
-  else if (world.jefeActivo()) { texto = f[world.tipoJefe()] || f.jefe; objetivo = "jefe"; }
+  if (o) { texto = f[o.pool] ? dicho(f[o.pool], f.nada) : sinRepetir(f.nada); objetivo = o; }
+  else if (world.jefeActivo()) { texto = dicho(f[world.tipoJefe()] || f.jefe, f.nada); objetivo = "jefe"; }
   else { texto = lider && Math.random() < 0.6 ? fraseLider() : sinRepetir(f.nada); objetivo = null; }
   frasesCargas--;
   world.lanzarFrase(currentLane, texto, objetivo);
@@ -1552,6 +1553,10 @@ function resetRun(desde = 0) {
   character.object3D.visible = true;
   fin = null;
   if (nivelActual && !desde) mostrarBanner(nivelActual);
+  // 09/12: al salir, una frase suya de arranque (si corre él, no un líder de la caja).
+  if (nivelActual && !desde && !lider && !nivelActual.cameoJefe) {
+    setTimeout(() => { if (gameState === "playing") showBubble(dicho((FRASES[getLang()] || FRASES.es).salida), 2600, 1); }, 2900);
+  }
   if (nivelActual && nivelActual.cameoJefe && !desde) {
     world.cameoJefe();
     setTimeout(() => { if (gameState === "playing") showBubble(t("robaTortilla"), 2600); }, 700);
@@ -1713,6 +1718,18 @@ function sinRepetir(lista) {
   dichasHace.push(f);
   if (dichasHace.length > 3) dichasHace.shift();
   return f;
+}
+// 09/12: cada obstáculo, jefe o momento puede tener varias frases (una lista);
+// se elige una que no se haya oído hace poco. Si es una sola y es la última
+// que se dijo, se cambia por una de «otra».
+function dicho(x, otra) {
+  if (Array.isArray(x)) return sinRepetir(x);
+  if (x && x !== dichasHace[dichasHace.length - 1]) {
+    dichasHace.push(x);
+    if (dichasHace.length > 3) dichasHace.shift();
+    return x;
+  }
+  return otra ? sinRepetir(otra) : x;
 }
 function pintarGlobo(text, ms) {
   const el = document.getElementById("speechBubble");
@@ -4550,7 +4567,7 @@ function frame(dtFijo) {
       // La policia te persigue: luces rojas y azules por los bordes y la sirena.
       const persigue = tramo.tipo === "persecucion";
       ponerSirenas();
-      if (persigue) setTimeout(() => { if (gameState === "playing") showBubble(FRASES[getLang()].patrulla, 1800); }, 900);
+      if (persigue) setTimeout(() => { if (gameState === "playing") showBubble(dicho(FRASES[getLang()].patrulla), 1800); }, 900);
     }
     if (nivelActual && tramo.tipo === "jefe" && !jefeLanzado && distance > tramo.desde + 25 && rocketTimeLeft === 0 && !world.jefeActivo()) {
       if (world.iniciarJefe(tramo.jefe)) {

@@ -3308,3 +3308,42 @@ Isidro: «las letras se ponen justo donde está el personaje».
   se guarda para el final de esa bajada (`main.js`, `siguienteAviso` y
   `prepararEsqui`). En la calle no cambia nada.
 - Boston, que iba a ser la v88, pasa a la v89.
+
+## 09/12/2026: más frases de Trump bien cortadas, voces en castellano y tráiler (v89)
+
+Isidro: «Añade muchas más frases de Trump mejor grabadas, que no acaben
+cortadas, usa ElevenLabs para añadir voces en castellano del juego, crea un
+tráiler de unos 15 segundos explicando el juego con su historia». Luego:
+«¿podrías buscar más frases de Trump y traducirlas y que suenen igual?».
+
+- **Por qué se cortaban.** En `trump.mjs` la fuerza del sonido se medía con
+  pasos de media ventana (`v / 2` = 220,5 muestras): con decimales salía NaN,
+  ningún corte encontraba el silencio y todos acababan en el tope, a media
+  palabra siguiente o antes de tiempo. Ahora el paso es entero (220).
+- **De 19 a 65 frases**, todas con su voz de verdad (dominio público de la
+  Casa Blanca y Voice of America): 33 del discurso del Estado de la Unión de
+  2020, la Edad de Oro y el Día de la Liberación, y 14 del discurso ante el
+  Congreso del 04/03/2025 («America is back!», «Drill, baby, drill!», «We are
+  draining the swamp!», los aranceles…). Cada una lleva su traducción debajo.
+  No se clona ni se imita su voz: lo que dice en castellano es el subtítulo.
+- **Repaso palabra a palabra.** `trump-repasar.mjs` vuelve a oír cada corte con
+  whisper y quita lo que sobra delante o detrás («And it's not even close»,
+  «Made in America is back now»). Para que whisper no se coma las primeras
+  palabras, se le pasa cada corte con medio segundo de silencio a cada lado.
+  Lo que whisper no oía bien se miró con el volumen y se puso a mano.
+  Duración: de 0,75 s a 6,8 s, la mitad por debajo de 2,8 s.
+- **En el juego**: cada obstáculo o jefe puede tener varias frases y no se
+  repite ninguna de las tres últimas (`dicho()` en `main.js`). Al echar a
+  correr en un nivel dice una de arranque y al llegar a la meta una de
+  victoria (no si corre un líder de la caja).
+- **Voces en castellano**: 37 avisos con ElevenLabs (`herramientas/eleven.mjs`).
+  Se acabó la cuota gratis (10 000 caracteres al mes) el 04/12; el plan
+  gratis pide nombrar a ElevenLabs, y sale en Ajustes.
+- **Tráiler** de 15,6 s en vertical (1080×1920) para redes:
+  `promo/trailer-15s.mp4`. Seis tomas grabadas del juego de verdad
+  (`herramientas/trailer/grabar.mjs`, con reloj y sonido simulados para que
+  no se salte nada) y montadas con Blender (`montar.mjs` + `montar.py`):
+  salida, el mapa azul, los tacos, el dragón de China, el mapa en rojo y el
+  cartel de «¡JUEGA GRATIS!». Encima, su voz: «America is back!» y «The best is
+  yet to come!». Sin narrador: la cuota de ElevenLabs no llegaba.
+- Boston, que iba a ser la v89, pasa a la v90.

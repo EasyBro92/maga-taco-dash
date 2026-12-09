@@ -520,6 +520,8 @@ html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: 
   font-family: var(--letra); font-weight: 800; font-size: 14px; color: var(--tinta-suave); cursor: pointer;
 }
 #settingsOverlay .bigBtn { margin: 8px 0 6px; }
+/* 09/12: los créditos de las voces, en Ajustes */
+.creditosVoces { margin: 10px 4px 4px; font-size: 11px; line-height: 1.35; opacity: 0.7; text-align: center; }
 .enlaceRojo {
   background: none; border: none; color: #d0453b; font-family: var(--letra); font-weight: 800;
   font-size: 13px; text-decoration: underline; cursor: pointer; padding: 6px;

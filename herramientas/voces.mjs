@@ -11,6 +11,12 @@
 //
 // Usa las herramientas de z-resistance (Piper, sus voces y el paso a MP3),
 // que están en este mismo PC: ver z-resistance/herramientas/voces/bajar-piper.mjs.
+//
+// 04/12/2026: el castellano, con ElevenLabs (herramientas/eleven.mjs; Isidro:
+// «usa elevenlabs para añadir voces en castellano del juego»). Cada frase se
+// pide UNA vez y se queda en _voces/eleven/: montar otra vez no gasta letras.
+// Sin la clave, el castellano sigue con Piper. El inglés, con Piper siempre.
+//   node herramientas/voces.mjs --cuenta   dice cuántas letras gastaría, sin pedir nada
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
@@ -44,7 +50,11 @@ function textosDe(lang) {
   for (const k of ["robaTortilla", "finCasaBlanca", "jefeLlega", "jefeVencido", "jefeEscapa", "jefeLlegaDc", "jefeVencidoDc",
     "jefeEscapaDc", "jefeLlegaVegas", "jefeVencidoVegas", "jefeEscapaVegas",
     "jefeLlegaDragon", "jefeVencidoDragon", "jefeEscapaDragon"]) if (t(k) !== k) textos.add(limpiar(t(k)));
-  for (const k of ["powerupShield", "powerupMagnet", "powerupBoost", "powerupMega", "powerupFreeze", "powerupRocket"]) textos.add(limpiar(t(k) + "!"));
+  // 04/12: los cinco jefes del 09/11 (textoJefe en main.js: clave + "_" + tipo), que no tenían voz.
+  for (const j of ["pinguino", "papeles", "toro", "cerebro", "pantano"])
+    for (const k of ["jefeLlega_", "jefeVencido_", "jefeEscapa_"]) if (t(k + j) !== k + j) textos.add(limpiar(t(k + j)));
+  for (const k of ["powerupShield", "powerupMagnet", "powerupBoost", "powerupMega", "powerupFreeze", "powerupRocket", "powerupBotas", "powerupParaguas"])
+    if (t(k) !== k) textos.add(limpiar(t(k) + "!"));
   return [...textos];
 }
 
@@ -53,13 +63,17 @@ const DECIR = {
   es: [[/FAKE NEWS/gi, "feik nius"], [/COVFEFE/gi, "cofefe"], [/believe me/gi, "bilív mi"], [/Huge/g, "Jiuch"], [/huge/g, "jiuch"],
     [/Burrito-Bot/g, "Burrito Bot"], [/Covfefe Boost/gi, "Cofefe bust"]],
   en: [[/Burrito-Bot/g, "Burrito Bot"], [/COVFEFE/gi, "covfefe"]],
+  // ElevenLabs sí sabe inglés: solo lo que leería raro (y las mayúsculas, en
+  // minúsculas, para que no las deletree).
+  eleven: [[/Burrito-Bot/g, "Burrito Bot"], [/(\d+) ?%/g, "$1 por ciento"], [/[«»]/g, ""], [/…/g, "..."],
+    [/\b(\p{Lu})(\p{Lu}+)\b/gu, (m, a, b) => a + b.toLowerCase()]],
 };
 function comoSeDice(s, lang) {
   let d = s;
   for (const [a, b] of DECIR[lang]) d = d.replace(a, b);
   // Las de mayusculas, en minusculas (si no, alguna la deletrea).
   if (d === d.toUpperCase()) d = d.toLowerCase();
-  if (lang === "es" && !/^[¡¿]/.test(d) && /!$/.test(d)) d = "¡" + d;
+  if ((lang === "es" || lang === "eleven") && !/^[¡¿]/.test(d) && /!$/.test(d)) d = "¡" + d;
   return d;
 }
 
@@ -74,16 +88,31 @@ const huella = (...c) => crypto.createHash("sha1").update(c.join("|")).digest("h
 const destino = path.join(raiz, "www/voces");
 fs.mkdirSync(destino, { recursive: true });
 const indice = {}, archivos = [];
+const { claveEleven, decirEleven, VOCES_ELEVEN, MODELO_ELEVEN } = await import(pathToFileURL(path.join(aqui, "eleven.mjs")));
+const clave = claveEleven();
+const SOLO_CUENTA = process.argv.includes("--cuenta");
 
 for (const [lang, v] of Object.entries(VOCES)) {
-  if (!fs.existsSync(modeloDe(v.modelo))) { console.log(`Sin la voz ${v.modelo}: las frases en ${lang} no tendran voz`); continue; }
+  // (el castellano con ElevenLabs si está la clave: entonces no hace falta Piper)
+  const eleven = lang === "es" && clave;
+  if (!eleven && !fs.existsSync(modeloDe(v.modelo))) { console.log(`Sin la voz ${v.modelo}: las frases en ${lang} no tendran voz`); continue; }
   const lineas = textosDe(lang).map((texto) => {
-    const dice = comoSeDice(texto, lang);
-    return { texto, dice, id: huella(v.modelo, v.tono, v.ritmo, dice).slice(0, 14) };
+    const dice = comoSeDice(texto, eleven ? "eleven" : lang);
+    return { texto, dice, id: eleven ? "eleven/" + huella(VOCES_ELEVEN.adam, MODELO_ELEVEN, dice).slice(0, 14) : huella(v.modelo, v.tono, v.ritmo, dice).slice(0, 14) };
   });
   const wav = (l) => path.join(crudo, l.id + ".wav");
   const faltan = lineas.filter((l) => !fs.existsSync(wav(l)));
-  if (faltan.length) {
+  if (SOLO_CUENTA) {
+    console.log(`${lang}${eleven ? " (ElevenLabs)" : ""}: ${lineas.length} frases, faltan ${faltan.length}, ${faltan.reduce((n, l) => n + l.dice.length, 0)} letras por pedir`);
+    for (const l of faltan) console.log("   " + l.dice);
+    continue;
+  }
+  if (eleven) {
+    for (const l of faltan) {
+      const s = await decirEleven(clave, VOCES_ELEVEN.adam, l.dice, wav(l));
+      console.log(`es (ElevenLabs): ${s.toFixed(1)} s  ${l.dice}`);
+    }
+  } else if (faltan.length) {
     if (!fs.existsSync(EJECUTABLE)) throw new Error("Falta Piper: node ../z-resistance/herramientas/voces/bajar-piper.mjs");
     const largo = (1 + v.tono / 100) / (1 + v.ritmo / 100);
     const entrada = faltan.map((l) => JSON.stringify({ text: l.dice, output_file: wav(l) })).join("\n") + "\n";
@@ -96,7 +125,8 @@ for (const [lang, v] of Object.entries(VOCES)) {
   let p = 0, segundos = 0;
   for (const l of lineas) {
     const { hz, datos } = leerWav(wav(l));
-    const d = igualar(apretar(recortar(afinar(datos, hz, HZ, 1 + v.tono / 100), HZ), HZ));
+    // (la de ElevenLabs ya viene con su tono: sin bajarlo)
+    const d = igualar(apretar(recortar(afinar(datos, hz, HZ, eleven ? 1 : 1 + v.tono / 100), HZ), HZ));
     const mp3 = aMp3(d, HZ, 40);
     trozos.push(mp3);
     sitio[l.texto] = [p, mp3.length];

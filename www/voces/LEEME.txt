@@ -1,14 +1,20 @@
-Las voces del juego (31/10/2026)
+Las voces del juego (31/10/2026; repasado el 09/12/2026)
 
-trump.*.mp3 / trump.json: frases dichas por Donald Trump, cortadas de grabaciones
-de dominio público de Wikimedia Commons (obras del gobierno de EE. UU.):
+trump.*.mp3 / trump.json: frases dichas por Donald Trump con su voz de verdad,
+cortadas de grabaciones de dominio público de Wikimedia Commons (obras del
+gobierno de EE. UU.: Voice of America y la Casa Blanca). No hay ninguna voz
+imitada ni hecha con inteligencia artificial. Las fuentes, con sus fechas,
+están en herramientas/trump-cortes.mjs; entre ellas:
   - «Trump Calls Russia 'Fake News'» (Voice of America, 16/02/2017)
   - «Trump on 'fake news' and information leaks» (Voice of America, CPAC 2017)
   - «Trump 'very sad' about Manafort conviction» (Voice of America, 21/08/2018)
-  - «We signed a tremendous trade deal» (The White House)
   - «President Donald Trump's First Inaugural Address - January 20, 2017»
   - «President Trump's First 100 Days» (Voice of America, 2017)
-Se cortan con herramientas/trump.mjs.
+  - «President Trump Delivers the State of the Union Address 2020» (la Casa Blanca)
+  - «President Trump Addresses Joint Session of Congress, March 4, 2025» (la Casa Blanca)
+  - los vídeos del Día de la Liberación y de la Edad de Oro (la Casa Blanca, 2025)
+Se cortan con herramientas/trump.mjs y se repasan con herramientas/trump-repasar.mjs.
 
-es.*.mp3 / en.*.mp3 / indice.json: el resto de avisos, con voces de Piper
-(herramientas/voces.mjs).
+es.*.mp3 / en.*.mp3 / indice.json: el resto de avisos. Desde el 04/12/2026, en
+castellano con voces de ElevenLabs (herramientas/eleven.mjs; el plan gratis
+pide nombrarlo, y sale en Ajustes); lo que falte, con Piper (herramientas/voces.mjs).
