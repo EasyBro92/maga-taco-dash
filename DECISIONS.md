@@ -3346,4 +3346,18 @@ tráiler de unos 15 segundos explicando el juego con su historia». Luego:
   salida, el mapa azul, los tacos, el dragón de China, el mapa en rojo y el
   cartel de «¡JUEGA GRATIS!». Encima, su voz: «America is back!» y «The best is
   yet to come!». Sin narrador: la cuota de ElevenLabs no llegaba.
-- Boston, que iba a ser la v89, pasa a la v90.
+- Boston, que iba a ser la v89, pasa más adelante (ver la v90).
+
+## 09/12/2026: los avisos, otra vez en inglés (v90)
+
+Isidro, al oír las voces en castellano de ElevenLabs: «suenan en latino, muy
+típica de los vídeos traducidos, no es su voz, déjalas en inglés».
+
+- `voces.mjs` ya solo dice los avisos en inglés (Piper). En castellano se oye
+  esa misma voz inglesa y el bocadillo sigue en castellano: cada texto en
+  castellano apunta en `indice.json` al audio inglés del mismo aviso (los 36).
+  Se borra `es.*.mp3`; `eleven.mjs` se queda por si se vuelve a usar.
+- Fuera ElevenLabs de los créditos de Ajustes (queda la línea de la voz de Trump).
+- El tráiler se grabó otra vez (llevaba esos avisos en castellano) y se volvió
+  a montar: `promo/trailer-15s.mp4`.
+- Boston pasa a la v92: la v91 serán las frases de sus dos mandatos.

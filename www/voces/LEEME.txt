@@ -15,6 +15,8 @@ están en herramientas/trump-cortes.mjs; entre ellas:
   - los vídeos del Día de la Liberación y de la Edad de Oro (la Casa Blanca, 2025)
 Se cortan con herramientas/trump.mjs y se repasan con herramientas/trump-repasar.mjs.
 
-es.*.mp3 / en.*.mp3 / indice.json: el resto de avisos. Desde el 04/12/2026, en
-castellano con voces de ElevenLabs (herramientas/eleven.mjs; el plan gratis
-pide nombrarlo, y sale en Ajustes); lo que falte, con Piper (herramientas/voces.mjs).
+en.*.mp3 / indice.json: el resto de avisos, en inglés con Piper
+(herramientas/voces.mjs). En castellano se oye la misma voz inglesa y el
+bocadillo sale en castellano: el 04/12 se probó el castellano con ElevenLabs,
+pero el 09/12 Isidro lo quitó («suenan en latino, muy típica de los vídeos
+traducidos, no es su voz, déjalas en inglés»).

@@ -12,11 +12,11 @@
 // Usa las herramientas de z-resistance (Piper, sus voces y el paso a MP3),
 // que están en este mismo PC: ver z-resistance/herramientas/voces/bajar-piper.mjs.
 //
-// 04/12/2026: el castellano, con ElevenLabs (herramientas/eleven.mjs; Isidro:
-// «usa elevenlabs para añadir voces en castellano del juego»). Cada frase se
-// pide UNA vez y se queda en _voces/eleven/: montar otra vez no gasta letras.
-// Sin la clave, el castellano sigue con Piper. El inglés, con Piper siempre.
-//   node herramientas/voces.mjs --cuenta   dice cuántas letras gastaría, sin pedir nada
+// 04/12/2026: el castellano se hizo con ElevenLabs (herramientas/eleven.mjs),
+// pero el 09/12 Isidro lo quitó: «suenan en latino, muy típica de los vídeos
+// traducidos, no es su voz, déjalas en inglés». Desde entonces solo se dice en
+// inglés (Piper) y el castellano usa esa misma voz; el texto del bocadillo
+// sigue en castellano. eleven.mjs se queda por si se vuelve a usar.
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
@@ -42,20 +42,20 @@ const { t, setLang } = await import(src("i18n.js"));
 const limpiar = (s) => s.normalize("NFC").replace(/\p{Extended_Pictographic}|️/gu, "").replace(/\s+/g, " ").trim();
 function textosDe(lang) {
   setLang(lang);
-  const textos = new Set();
+  const textos = new Map();   // texto -> clave (09/12: para emparejar el castellano con el inglés)
   // 31/10: las frases del micrófono (frases.js) ya no: llevan su voz de verdad (trump.mjs).
   // 29/10: los del jefe en Washington y en el debate de Las Vegas. (Los textos
   // de cada nivel ya no salen de levels.js: desde la historia nueva el final
   // de cada estado es «¡X vota rojo!», que cambia con el estado.)
   for (const k of ["robaTortilla", "finCasaBlanca", "jefeLlega", "jefeVencido", "jefeEscapa", "jefeLlegaDc", "jefeVencidoDc",
     "jefeEscapaDc", "jefeLlegaVegas", "jefeVencidoVegas", "jefeEscapaVegas",
-    "jefeLlegaDragon", "jefeVencidoDragon", "jefeEscapaDragon"]) if (t(k) !== k) textos.add(limpiar(t(k)));
+    "jefeLlegaDragon", "jefeVencidoDragon", "jefeEscapaDragon"]) if (t(k) !== k) textos.set(limpiar(t(k)), k);
   // 04/12: los cinco jefes del 09/11 (textoJefe en main.js: clave + "_" + tipo), que no tenían voz.
   for (const j of ["pinguino", "papeles", "toro", "cerebro", "pantano"])
-    for (const k of ["jefeLlega_", "jefeVencido_", "jefeEscapa_"]) if (t(k + j) !== k + j) textos.add(limpiar(t(k + j)));
+    for (const k of ["jefeLlega_", "jefeVencido_", "jefeEscapa_"]) if (t(k + j) !== k + j) textos.set(limpiar(t(k + j)), k + j);
   for (const k of ["powerupShield", "powerupMagnet", "powerupBoost", "powerupMega", "powerupFreeze", "powerupRocket", "powerupBotas", "powerupParaguas"])
-    if (t(k) !== k) textos.add(limpiar(t(k) + "!"));
-  return [...textos];
+    if (t(k) !== k) textos.set(limpiar(t(k) + "!"), k);
+  return textos;
 }
 
 // Como se dice (Piper en castellano lee las palabras inglesas a su manera).
@@ -80,7 +80,6 @@ function comoSeDice(s, lang) {
 // La voz de cada idioma: hombre, un poco mas grave y despacio (el tono se baja
 // diciendola mas deprisa y estirandola despues, como en AlienZ).
 const VOCES = {
-  es: { modelo: "es_ES-davefx-medium", tono: -9, ritmo: -4 },
   en: { modelo: "en_US-ryan-medium", tono: -8, ritmo: -6 },
 };
 const HZ = 22050;
@@ -94,9 +93,9 @@ const SOLO_CUENTA = process.argv.includes("--cuenta");
 
 for (const [lang, v] of Object.entries(VOCES)) {
   // (el castellano con ElevenLabs si está la clave: entonces no hace falta Piper)
-  const eleven = lang === "es" && clave;
+  const eleven = false;
   if (!eleven && !fs.existsSync(modeloDe(v.modelo))) { console.log(`Sin la voz ${v.modelo}: las frases en ${lang} no tendran voz`); continue; }
-  const lineas = textosDe(lang).map((texto) => {
+  const lineas = [...textosDe(lang).keys()].map((texto) => {
     const dice = comoSeDice(texto, eleven ? "eleven" : lang);
     return { texto, dice, id: eleven ? "eleven/" + huella(VOCES_ELEVEN.adam, MODELO_ELEVEN, dice).slice(0, 14) : huella(v.modelo, v.tono, v.ritmo, dice).slice(0, 14) };
   });
@@ -139,6 +138,13 @@ for (const [lang, v] of Object.entries(VOCES)) {
   archivos.push(archivo);
   for (const [texto, [desde, n]] of Object.entries(sitio)) indice[texto] = [archivo, desde, n];
   console.log(`${lang}: ${lineas.length} frases, ${segundos.toFixed(0)} s, ${(todo.length / 1024).toFixed(0)} KB en www/voces/${archivo}`);
+}
+// 09/12: en castellano se oye la misma voz inglesa (el bocadillo sigue en
+// castellano). Isidro, al oír las de ElevenLabs: «suenan en latino, muy típica
+// de los vídeos traducidos, no es su voz, déjalas en inglés».
+{
+  const enDe = new Map([...textosDe("en")].map(([texto, k]) => [k, texto]));
+  for (const [texto, k] of textosDe("es")) if (!indice[texto] && indice[enDe.get(k)]) indice[texto] = indice[enDe.get(k)];
 }
 // Lo que ya no usa nadie (versiones viejas).
 // (Las de su voz de verdad, trump.*.mp3, son de trump.mjs: esas no se tocan.)
